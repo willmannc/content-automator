@@ -249,6 +249,69 @@
         <label for="mascot_enabled" class="text-sm text-gray-600">Maskottchen/Comic-Figur aktiviert</label>
       </div>
 
+      <!-- Farbkonzept -->
+      <p class="text-xs text-gray-400 mt-4 mb-1 font-semibold">Farben</p>
+      <div class="bg-gray-50 rounded-lg p-3">
+        <div class="grid grid-cols-2 gap-3 mb-3">
+          <div>
+            <label class="block text-xs text-gray-500 mb-1">Hauptfarbe</label>
+            <div class="flex items-center gap-2">
+              <input type="color" id="social-primary" value="{{ (social_brand.get('colors') or {}).get('primary', '#2962a8') }}" class="h-10 w-16 rounded cursor-pointer border">
+              <input type="text" id="social-primary-hex" value="{{ (social_brand.get('colors') or {}).get('primary', '#2962a8') }}"
+                     class="flex-1 border rounded px-2 py-1 text-xs font-mono"
+                     oninput="document.getElementById('social-primary').value=this.value">
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs text-gray-500 mb-1">Akzentfarbe</label>
+            <div class="flex items-center gap-2">
+              <input type="color" id="social-accent" value="{{ (social_brand.get('colors') or {}).get('accent', '#e8a830') }}" class="h-10 w-16 rounded cursor-pointer border">
+              <input type="text" id="social-accent-hex" value="{{ (social_brand.get('colors') or {}).get('accent', '#e8a830') }}"
+                     class="flex-1 border rounded px-2 py-1 text-xs font-mono"
+                     oninput="document.getElementById('social-accent').value=this.value">
+            </div>
+          </div>
+        </div>
+        <button onclick="generateScheme('social')" class="px-3 py-1.5 bg-purple-600 text-white rounded text-xs hover:bg-purple-700">Farbkonzept generieren</button>
+        <div id="social-scheme-preview" class="mt-3 hidden">
+          <p class="text-xs text-gray-500 mb-2">Generiertes Farbkonzept:</p>
+          <div class="flex gap-1" id="social-scheme-swatches"></div>
+        </div>
+      </div>
+
+      <!-- Abgeleitete Farben -->
+      <div class="grid grid-cols-3 gap-2 mt-2">
+        {% for ck, cl in [("secondary", "Sekundaer"), ("text_dark", "Text dunkel"), ("text_light", "Text hell")] %}
+        <div>
+          <label class="block text-xs text-gray-500">{{ cl }}</label>
+          <div class="flex items-center gap-1">
+            <input type="color" name="social_color_{{ ck }}" value="{{ (social_brand.get('colors') or {}).get(ck, '#ffffff') }}" class="h-7 w-10 rounded cursor-pointer">
+            <input type="text" name="social_color_{{ ck }}_hex" value="{{ (social_brand.get('colors') or {}).get(ck, '') }}"
+                   class="flex-1 border rounded px-1 py-0.5 text-xs font-mono w-20">
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+
+      <!-- Slide-Hintergruende -->
+      <p class="text-xs text-gray-400 mt-3 mb-1">Slide-Hintergruende</p>
+      <div class="grid grid-cols-5 gap-1">
+        {% for sk, sl in [("cover", "Cover"), ("content_1", "Content 1"), ("content_2", "Content 2"), ("content_3", "Content 3"), ("cta", "CTA")] %}
+        <div class="text-center">
+          <label class="block text-xs text-gray-500 mb-1">{{ sl }}</label>
+          <input type="color" name="social_slide_{{ sk }}" value="{{ (social_brand.get('slide_backgrounds') or {}).get(sk, '#2962a8') }}" class="h-8 w-full rounded cursor-pointer">
+        </div>
+        {% endfor %}
+      </div>
+
+      <!-- Logo Upload -->
+      <p class="text-xs text-gray-400 mt-4 mb-1 font-semibold">Logo</p>
+      <div class="flex items-center gap-3">
+        <input type="file" id="social-logo-file" accept=".png,.jpg,.jpeg,.svg" class="text-xs">
+        <button onclick="uploadLogo('default')" class="px-3 py-1.5 bg-green-600 text-white rounded text-xs hover:bg-green-700">Logo hochladen</button>
+      </div>
+
+      <!-- Templates + Assets -->
       <p class="text-xs text-gray-400 mt-3">Vorhandene Templates:</p>
       <div class="flex flex-wrap gap-1">
         {% for t in social_templates %}
@@ -262,7 +325,7 @@
         {% for a in social_assets %}
         <span class="text-xs bg-gray-100 px-2 py-0.5 rounded">{{ a }}</span>
         {% endfor %}
-        {% if not social_assets %}<span class="text-xs text-gray-400">Keine Assets — Logo und ggf. Maskottchen-Bilder hier ablegen</span>{% endif %}
+        {% if not social_assets %}<span class="text-xs text-gray-400">Keine Assets</span>{% endif %}
       </div>
 
       <button onclick="saveSocialBrand()" class="mt-3 px-4 py-2 bg-blue-600 text-white rounded text-sm hover:bg-blue-700">Speichern</button>
@@ -279,6 +342,58 @@
                class="w-full border rounded px-3 py-2 text-sm">
       </div>
 
+      <!-- Farbkonzept LinkedIn -->
+      <p class="text-xs text-gray-400 mt-4 mb-1 font-semibold">Farben</p>
+      <div class="bg-gray-50 rounded-lg p-3">
+        <div class="grid grid-cols-2 gap-3 mb-3">
+          <div>
+            <label class="block text-xs text-gray-500 mb-1">Hauptfarbe</label>
+            <div class="flex items-center gap-2">
+              <input type="color" id="linkedin-primary" value="{{ (linkedin_brand.get('colors') or {}).get('primary', '#1B2A4A') }}" class="h-10 w-16 rounded cursor-pointer border">
+              <input type="text" id="linkedin-primary-hex" value="{{ (linkedin_brand.get('colors') or {}).get('primary', '#1B2A4A') }}"
+                     class="flex-1 border rounded px-2 py-1 text-xs font-mono"
+                     oninput="document.getElementById('linkedin-primary').value=this.value">
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs text-gray-500 mb-1">Akzentfarbe</label>
+            <div class="flex items-center gap-2">
+              <input type="color" id="linkedin-accent" value="{{ (linkedin_brand.get('colors') or {}).get('accent', '#C4953A') }}" class="h-10 w-16 rounded cursor-pointer border">
+              <input type="text" id="linkedin-accent-hex" value="{{ (linkedin_brand.get('colors') or {}).get('accent', '#C4953A') }}"
+                     class="flex-1 border rounded px-2 py-1 text-xs font-mono"
+                     oninput="document.getElementById('linkedin-accent').value=this.value">
+            </div>
+          </div>
+        </div>
+        <button onclick="generateScheme('linkedin')" class="px-3 py-1.5 bg-purple-600 text-white rounded text-xs hover:bg-purple-700">Farbkonzept generieren</button>
+        <div id="linkedin-scheme-preview" class="mt-3 hidden">
+          <p class="text-xs text-gray-500 mb-2">Generiertes Farbkonzept:</p>
+          <div class="flex gap-1" id="linkedin-scheme-swatches"></div>
+        </div>
+      </div>
+
+      <!-- Abgeleitete Farben -->
+      <div class="grid grid-cols-3 gap-2 mt-2">
+        {% for ck, cl in [("secondary", "Sekundaer"), ("text_dark", "Text dunkel"), ("text_muted", "Text gedaempft")] %}
+        <div>
+          <label class="block text-xs text-gray-500">{{ cl }}</label>
+          <div class="flex items-center gap-1">
+            <input type="color" name="linkedin_color_{{ ck }}" value="{{ (linkedin_brand.get('colors') or {}).get(ck, '#ffffff') }}" class="h-7 w-10 rounded cursor-pointer">
+            <input type="text" name="linkedin_color_{{ ck }}_hex" value="{{ (linkedin_brand.get('colors') or {}).get(ck, '') }}"
+                   class="flex-1 border rounded px-1 py-0.5 text-xs font-mono w-20">
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+
+      <!-- Logo Upload -->
+      <p class="text-xs text-gray-400 mt-4 mb-1 font-semibold">Logo</p>
+      <div class="flex items-center gap-3">
+        <input type="file" id="linkedin-logo-file" accept=".png,.jpg,.jpeg,.svg" class="text-xs">
+        <button onclick="uploadLogo('default_linkedin')" class="px-3 py-1.5 bg-green-600 text-white rounded text-xs hover:bg-green-700">Logo hochladen</button>
+      </div>
+
+      <!-- Templates + Assets -->
       <p class="text-xs text-gray-400 mt-3">Vorhandene Templates:</p>
       <div class="flex flex-wrap gap-1">
         {% for t in linkedin_templates %}
@@ -397,11 +512,88 @@ function saveBrand() {
 function saveSocialBrand() {
   const data = _collect('section-social-brand');
   data.mascot_enabled = document.getElementById('mascot_enabled').checked ? 'true' : 'false';
+  // Farben sammeln
+  data.colors = {
+    primary: document.getElementById('social-primary').value,
+    accent: document.getElementById('social-accent').value,
+  };
+  document.querySelectorAll('[name^="social_color_"]').forEach(el => {
+    if (el.name.endsWith('_hex')) return;
+    const key = el.name.replace('social_color_', '');
+    data.colors[key] = el.value;
+  });
+  // Slide-Backgrounds
+  data.slide_backgrounds = {};
+  document.querySelectorAll('[name^="social_slide_"]').forEach(el => {
+    data.slide_backgrounds[el.name.replace('social_slide_', '')] = el.value;
+  });
   _post('/save/social-brand', data, 'section-social-brand');
 }
 
 function saveLinkedinBrand() {
-  _post('/save/linkedin-brand', _collect('section-linkedin-brand'), 'section-linkedin-brand');
+  const data = _collect('section-linkedin-brand');
+  data.colors = {
+    primary: document.getElementById('linkedin-primary').value,
+    accent: document.getElementById('linkedin-accent').value,
+  };
+  document.querySelectorAll('[name^="linkedin_color_"]').forEach(el => {
+    if (el.name.endsWith('_hex')) return;
+    data.colors[el.name.replace('linkedin_color_', '')] = el.value;
+  });
+  _post('/save/linkedin-brand', data, 'section-linkedin-brand');
+}
+
+async function generateScheme(prefix) {
+  const primary = document.getElementById(prefix + '-primary').value;
+  const accent = document.getElementById(prefix + '-accent').value;
+  const r = await fetch('/api/generate-color-scheme', {
+    method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({primary, accent}),
+  });
+  const j = await r.json();
+  if (!j.ok) return;
+
+  const scheme = j.scheme;
+  const preview = document.getElementById(prefix + '-scheme-preview');
+  const swatches = document.getElementById(prefix + '-scheme-swatches');
+  preview.classList.remove('hidden');
+  swatches.innerHTML = '';
+  for (const [name, color] of Object.entries(scheme)) {
+    if (typeof color !== 'string') continue;
+    const swatch = document.createElement('div');
+    swatch.className = 'text-center';
+    swatch.innerHTML = `<div style="background:${color};width:48px;height:48px;border-radius:8px;border:1px solid #ddd"></div><span class="text-xs text-gray-500 block mt-1">${name}</span>`;
+    swatches.appendChild(swatch);
+  }
+
+  // Slide-Hintergruende setzen
+  if (scheme.slide_backgrounds) {
+    for (const [sk, sv] of Object.entries(scheme.slide_backgrounds)) {
+      const input = document.querySelector(`[name="${prefix === 'social' ? 'social' : 'linkedin'}_slide_${sk}"]`);
+      if (input) input.value = sv;
+    }
+  }
+  // Sekundaerfarbe setzen
+  const secInput = document.querySelector(`[name="${prefix === 'social' ? 'social' : 'linkedin'}_color_secondary"]`);
+  if (secInput && scheme.secondary) secInput.value = scheme.secondary;
+  const secHex = document.querySelector(`[name="${prefix === 'social' ? 'social' : 'linkedin'}_color_secondary_hex"]`);
+  if (secHex && scheme.secondary) secHex.value = scheme.secondary;
+  const tdInput = document.querySelector(`[name="${prefix === 'social' ? 'social' : 'linkedin'}_color_text_dark"]`);
+  if (tdInput && scheme.text_dark) tdInput.value = scheme.text_dark;
+  const tdHex = document.querySelector(`[name="${prefix === 'social' ? 'social' : 'linkedin'}_color_text_dark_hex"]`);
+  if (tdHex && scheme.text_dark) tdHex.value = scheme.text_dark;
+}
+
+async function uploadLogo(brandId) {
+  const fileInput = document.getElementById(brandId === 'default' ? 'social-logo-file' : 'linkedin-logo-file');
+  if (!fileInput.files.length) { alert('Bitte eine Datei waehlen'); return; }
+  const fd = new FormData();
+  fd.append('file', fileInput.files[0]);
+  fd.append('type', 'logo');
+  const r = await fetch(`/upload/asset/${brandId}`, {method: 'POST', body: fd});
+  const j = await r.json();
+  alert(j.message || 'Fehler');
+  if (j.ok) location.reload();
 }
 
 function saveNewsletter() {

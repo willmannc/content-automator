@@ -211,6 +211,9 @@ def save_social_brand():
     if "mascot_enabled" in data:
         brand.setdefault("mascot", {})["enabled"] = data["mascot_enabled"] == "true"
 
+    if "slide_backgrounds" in data and isinstance(data["slide_backgrounds"], dict):
+        brand["slide_backgrounds"] = data["slide_backgrounds"]
+
     _write_yaml(SOCIAL_BRAND_YAML, brand)
     return jsonify({"ok": True, "message": "Social-Brand gespeichert"})
 
@@ -248,6 +251,73 @@ def save_newsletter():
 
     _write_yaml(NEWSLETTER_YAML, newsletter)
     return jsonify({"ok": True, "message": "Newsletter-Quellen gespeichert"})
+
+
+@app.route("/upload/asset/<brand_id>", methods=["POST"])
+def upload_asset(brand_id):
+    """Laedt eine Datei in den Assets-Ordner eines Brands hoch."""
+    if brand_id not in ("default", "default_linkedin"):
+        return jsonify({"ok": False, "message": "Unbekannter Brand"}), 400
+
+    f = request.files.get("file")
+    if not f or not f.filename:
+        return jsonify({"ok": False, "message": "Keine Datei gewaehlt"}), 400
+
+    assets_dir = BASE_DIR / "brands" / brand_id / "assets"
+    assets_dir.mkdir(parents=True, exist_ok=True)
+
+    # Logo speziell behandeln
+    is_logo = request.form.get("type") == "logo"
+    if is_logo:
+        ext = Path(f.filename).suffix.lower()
+        if ext not in (".png", ".jpg", ".jpeg", ".svg"):
+            return jsonify({"ok": False, "message": "Logo muss PNG, JPG oder SVG sein"}), 400
+        dest = assets_dir / f"logo{ext}"
+    else:
+        dest = assets_dir / f.filename
+
+    f.save(str(dest))
+    return jsonify({"ok": True, "message": f"Hochgeladen: {dest.name}", "filename": dest.name})
+
+
+@app.route("/api/generate-color-scheme", methods=["POST"])
+def generate_color_scheme():
+    """Generiert ein Farbkonzept aus 2 Hauptfarben."""
+    data = request.json or {}
+    primary = data.get("primary", "#2962a8")
+    accent = data.get("accent", "#e8a830")
+
+    def _hex_to_rgb(h):
+        h = h.lstrip("#")
+        return tuple(int(h[i:i+2], 16) for i in (0, 2, 4))
+
+    def _rgb_to_hex(r, g, b):
+        return f"#{int(r):02x}{int(g):02x}{int(b):02x}"
+
+    def _lighten(h, factor=0.7):
+        r, g, b = _hex_to_rgb(h)
+        return _rgb_to_hex(r + (255 - r) * factor, g + (255 - g) * factor, b + (255 - b) * factor)
+
+    def _darken(h, factor=0.3):
+        r, g, b = _hex_to_rgb(h)
+        return _rgb_to_hex(r * (1 - factor), g * (1 - factor), b * (1 - factor))
+
+    scheme = {
+        "primary": primary,
+        "secondary": _lighten(primary, 0.75),
+        "accent": accent,
+        "accent_light": _lighten(accent, 0.6),
+        "text_dark": _darken(primary, 0.5),
+        "text_light": "#ffffff",
+        "slide_backgrounds": {
+            "cover": primary,
+            "content_1": _lighten(primary, 0.75),
+            "content_2": primary,
+            "content_3": _lighten(primary, 0.75),
+            "cta": _lighten(primary, 0.75),
+        },
+    }
+    return jsonify({"ok": True, "scheme": scheme})
 
 
 if __name__ == "__main__":

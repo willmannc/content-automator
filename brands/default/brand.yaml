@@ -50,7 +50,7 @@ content:
     - Nur belegbare Fakten und Zahlen mit Quelle verwenden
     - Konkreter Nutzen und Mehrwert im Vordergrund
   address_form: "Du"
-  brand_context: "Versicherungsmakler (Marke: CW)"
+  brand_context: ""  # z.B. "Versicherungsmakler" — wird in Prompts verwendet
   platform_hint: "Instagram"
   model: "claude-sonnet-4-20250514"
   gemini_model: "gemini-2.5-flash"
