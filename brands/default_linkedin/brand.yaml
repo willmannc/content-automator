@@ -22,10 +22,11 @@ slide_backgrounds:
   content_3: "#F5F3EF"
   cta: "#F5F3EF"
 
-# Schriften - nur Montserrat (kein Stencil)
+# Schriften (Google Fonts — werden automatisch geladen)
 fonts:
   headline: "Montserrat"
   body: "Montserrat"
+  source: "google"
 
 # Content-Generierung (Claude-Prompt)
 content:

@@ -23,10 +23,12 @@ slide_backgrounds:
   content_3: "#d4eaf7"
   cta: "#d4eaf7"
 
-# Schriften
+# Schriften (Google Fonts — werden automatisch geladen)
+# Verfuegbare Fonts: https://fonts.google.com
 fonts:
-  headline: "BlackOpsOne"
+  headline: "Black Ops One"
   body: "Montserrat"
+  source: "google"  # google = Google Fonts (empfohlen), local = lokale TTF-Dateien
 
 # Content-Generierung (Claude-Prompt)
 content:

@@ -198,6 +198,24 @@ def render_slide(template_name: str, content: dict, dimensions: str = "portrait"
         existing = content.get("custom_css", "")
         content["custom_css"] = f"{existing}\n{override_css}" if existing else override_css
 
+    # Google Fonts Link generieren (wenn source=google in brand.yaml)
+    google_fonts_link = ""
+    if brand_config and hasattr(brand_config, 'raw'):
+        fonts_cfg = brand_config.raw.get("fonts", {})
+        if fonts_cfg.get("source") == "google":
+            font_families = set()
+            for key in ("headline", "body"):
+                f = fonts_cfg.get(key, "")
+                if f:
+                    font_families.add(f.replace(" ", "+") + ":wght@400;700")
+            if font_families:
+                families_str = "&family=".join(font_families)
+                google_fonts_link = (
+                    f'<link rel="preconnect" href="https://fonts.googleapis.com">'
+                    f'<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>'
+                    f'<link href="https://fonts.googleapis.com/css2?family={families_str}&display=swap" rel="stylesheet">'
+                )
+
     # Template-Variablen zusammensetzen
     template_vars = {
         "width": width,
@@ -205,6 +223,7 @@ def render_slide(template_name: str, content: dict, dimensions: str = "portrait"
         "styles_path": styles_dir,
         "fonts_path": fonts_dir,
         "assets_path": assets_dir,
+        "google_fonts_link": google_fonts_link,
         **content,
     }
 
