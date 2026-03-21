@@ -281,7 +281,7 @@ def generate_carousel_content(topic: str, brand_config=None,
 
     Args:
         topic: Das Thema für den Carousel-Post.
-        brand_config: Optionale BrandConfig (Fallback: cw_social).
+        brand_config: Optionale BrandConfig (Fallback: default).
         research_context: Optionaler Recherche-Kontext aus der Kampagne.
 
     Returns:
@@ -981,7 +981,7 @@ def save_design_learning(feedback: str, brand_id: str):
 
     Args:
         feedback: Rohes Nutzer-Feedback (z.B. "Bullet-Texte zu lang")
-        brand_id: Brand-ID (z.B. "cw_social")
+        brand_id: Brand-ID (z.B. "default")
     """
     import os
 

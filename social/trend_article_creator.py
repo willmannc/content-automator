@@ -25,7 +25,7 @@ from social import topic_history
 
 WEBSITE_PATH = config.WEBSITE_PROJECT_PATH or os.path.join(
     os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
-    "website-makler-willmann",
+    "website repo (jetzt integriert)",
 )
 
 if os.path.isdir(WEBSITE_PATH):
@@ -187,7 +187,7 @@ def _generate_article_text(idea: dict, research_data: dict) -> str:
 def _verify_and_enrich_article(article_html: str) -> tuple[str, dict]:
     """Prüft einen Artikel auf Fakten, ergänzt Quellen via Claude Opus + Web Search.
 
-    Nutzt die shared fact_checker Library aus website-makler-willmann.
+    Nutzt die shared fact_checker Library aus website repo (jetzt integriert).
     Fallback auf lokale Implementierung falls Library nicht verfügbar.
     """
     try:

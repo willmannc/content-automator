@@ -1,4 +1,4 @@
-# CW LinkedIn - Design- und Content-Regeln
+# LinkedIn - Design- und Content-Regeln
 
 ## Tonalität und Schreibstil
 - **Du-Ansprache** (NICHT Sie!)

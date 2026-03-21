@@ -109,8 +109,8 @@ def _build_override_css(template_name: str, style_overrides: dict) -> str:
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 OUTPUT_DIR = os.path.join(BASE_DIR, "output")
 
-# --- Fallback-Pfade (Default-Brand: cw_social) ---
-_DEFAULT_BRAND_DIR = os.path.join(BASE_DIR, "brands", "cw_social")
+# --- Fallback-Pfade (Default-Brand: default) ---
+_DEFAULT_BRAND_DIR = os.path.join(BASE_DIR, "brands", "default")
 _DEFAULT_LAYOUTS_DIR = os.path.join(_DEFAULT_BRAND_DIR, "templates", "layouts")
 _DEFAULT_STYLES_DIR = os.path.join(_DEFAULT_BRAND_DIR, "templates", "styles")
 _DEFAULT_ASSETS_DIR = os.path.join(_DEFAULT_BRAND_DIR, "assets")
@@ -322,7 +322,7 @@ def render_carousel(slides: list, dimensions: str = "portrait",
 if __name__ == "__main__":
     from brand_config import load_brand
 
-    brand = load_brand("cw_social")
+    brand = load_brand("default")
     print(f"=== Test: Carousel-Generierung ({brand.display_name}) ===\n")
 
     test_slides = [

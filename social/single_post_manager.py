@@ -85,7 +85,7 @@ class SinglePost:
         return self._data
 
     def _default_brand(self) -> str:
-        return "cw_linkedin" if self.platform == "linkedin" else "cw_social"
+        return "default_linkedin" if self.platform == "linkedin" else "default"
 
     def save(self):
         """Speichert den Post-State in post_info.yaml."""

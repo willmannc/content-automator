@@ -211,11 +211,11 @@ def _process_newsletter_type(nl_type: str, article_files: list[Path]) -> list[Pa
     # Plattform-Zuordnung
     if nl_type == "gewerbe":
         platform = "linkedin"
-        brand_id = "cw_linkedin"
+        brand_id = "default_linkedin"
         posts_per_article = 2  # Single-Image + Carousel
     else:
         platform = "instagram"
-        brand_id = "cw_social"
+        brand_id = "default"
         posts_per_article = 1  # Carousel (+ Story)
 
     total_posts = len(article_files) * posts_per_article
@@ -258,7 +258,7 @@ def _process_newsletter_type(nl_type: str, article_files: list[Path]) -> list[Pa
             # LinkedIn: Single-Image-Post
             posts.append({
                 "platform": "linkedin",
-                "brand": "cw_linkedin",
+                "brand": "default_linkedin",
                 "type": "single_image",
                 "topic_angle": article["title"],
                 "source_file": article["source_file"],
@@ -268,7 +268,7 @@ def _process_newsletter_type(nl_type: str, article_files: list[Path]) -> list[Pa
             # LinkedIn: Carousel-Post
             posts.append({
                 "platform": "linkedin",
-                "brand": "cw_linkedin",
+                "brand": "default_linkedin",
                 "type": "carousel",
                 "topic_angle": article["title"],
                 "source_file": article["source_file"],
@@ -279,7 +279,7 @@ def _process_newsletter_type(nl_type: str, article_files: list[Path]) -> list[Pa
             # Instagram: Carousel + Story
             posts.append({
                 "platform": "instagram",
-                "brand": "cw_social",
+                "brand": "default",
                 "type": "carousel",
                 "topic_angle": article["title"],
                 "source_file": article["source_file"],

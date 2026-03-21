@@ -1,4 +1,4 @@
-# CW Social - Design-Regeln (Instagram / TikTok)
+# Social Media - Design-Regeln (Instagram / TikTok)
 
 ## Farben
 - Dunkelblau: #1a5fa6 (Hauptfarbe, Vertrauen)
@@ -58,7 +58,7 @@
 - Caption enthält vor den Hashtags: "👉 Klick auf den Link in der Bio oder kommentiere einfach mit "KEYWORD"!" (NICHT die URL!)
 - Das KEYWORD wird pro Kampagne generiert (für ManyChat-Automatisierung)
 - Reihenfolge: Caption-Text → CTA (Link-in-Bio + ManyChat-Keyword) → Hashtag-Trenner (.\n.\n.) → Top 5 Hashtags
-- First Comment enthält immer #williwillsversichern + restliche Hashtags
+- First Comment enthält immer dein-brand-hashtag + restliche Hashtags
 
 ## Gelernte Regeln
 - Skaliere Textgrößen so, dass Hauptpunkte die gleiche Breite wie Subheadlines erreichen und untere Textelemente die volle Kastenbreite ausnutzen, um den verfügbaren Raum optimal zu füllen.

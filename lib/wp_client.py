@@ -1,4 +1,4 @@
-"""WordPress REST API Client fuer makler-willmann.de"""
+"""WordPress REST API Client"""
 
 import os
 import json

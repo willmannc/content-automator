@@ -10,7 +10,7 @@ Social Media Automator - Hauptprogramm
 Nutzung:
     python main.py                                      # Ordner-Überwachung starten
     python main.py --carousel "Thema"                   # Carousel (Default-Brand)
-    python main.py --carousel "Thema" --brand cw_social # Carousel mit Brand
+    python main.py --carousel "Thema" --brand default # Carousel mit Brand
     python main.py --single-post                         # Interaktiven Einzelpost erstellen
     python main.py --single-post-headless --topic "X"   # Einzelpost headless erstellen
     python main.py --single-post-list                   # Alle Einzelposts anzeigen
@@ -126,7 +126,7 @@ def parse_image_post_input(file_path: str) -> dict:
         TYPE: info_card | carousel
         TOPIC: Thema des Posts
         DIMENSIONS: square | portrait | story
-        BRAND: cw_social | cw_linkedin (optional)
+        BRAND: default | default_linkedin (optional)
 
     Returns:
         Dictionary mit den geparsten Feldern.
@@ -277,9 +277,9 @@ def _re_render_post(post_dir: str, brand_override: str = None, theme_sequence: s
         if not brand_id:
             dirname = os.path.basename(post_path)
             if "linkedin" in dirname:
-                brand_id = "cw_linkedin"
+                brand_id = "default_linkedin"
             else:
-                brand_id = "cw_social"
+                brand_id = "default"
 
     brand = load_brand(brand_id)
 
@@ -710,7 +710,7 @@ def _instagram_publish_campaign(campaign_id: str):
         return
 
     # Posting-Zeiten aus Brand-Config laden
-    brand_id = posts[0].get("brand", "cw_social") if posts else "cw_social"
+    brand_id = posts[0].get("brand", "default") if posts else "default"
     brand = load_brand(brand_id)
     posting_times_cfg = brand.posting_times.get("instagram", ["08:00", "12:00", "19:00"])
 

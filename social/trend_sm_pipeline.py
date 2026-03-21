@@ -30,11 +30,11 @@ import config
 TYPE_CONFIG = {
     "privat": {
         "platform": "instagram",
-        "brand_id": "cw_social",
+        "brand_id": "default",
     },
     "gewerbe": {
         "platform": "linkedin",
-        "brand_id": "cw_linkedin",
+        "brand_id": "default_linkedin",
     },
 }
 

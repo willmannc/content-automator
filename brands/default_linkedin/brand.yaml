@@ -1,7 +1,8 @@
-# Brand-Konfiguration: CW LinkedIn (professionell)
+# Brand-Konfiguration: LinkedIn (professionell)
+# Passe diese Werte an dein Unternehmen an.
 
-brand_id: cw_linkedin
-display_name: "CW LinkedIn"
+brand_id: default_linkedin
+display_name: "LinkedIn"
 platforms:
   - linkedin
 

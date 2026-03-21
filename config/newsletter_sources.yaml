@@ -2,19 +2,19 @@ sources:
   - id: vema_privat
     name: "VEMA Privatarchiv"
     type: web
-    url: "https://landingpage.vema-eg.de/maklerwillmann/newsletter/privatarchiv"
+    url: ""  # z.B. "https://landingpage.vema-eg.de/DEINNAME/newsletter/privatarchiv"
     category: privat
     enabled: true
   - id: vema_gewerbe
     name: "VEMA Gewerbearchiv"
     type: web
-    url: "https://landingpage.vema-eg.de/maklerwillmann/newsletter/gewerbearchiv"
+    url: ""  # z.B. "https://landingpage.vema-eg.de/DEINNAME/newsletter/gewerbearchiv"
     category: gewerbe
     enabled: true
   - id: vema_panorama
     name: "VEMA Panorama"
     type: web
-    url: "https://landingpage.vema-eg.de/maklerwillmann/newsletter/panorama"
+    url: ""  # z.B. "https://landingpage.vema-eg.de/DEINNAME/newsletter/panorama"
     category: both
     enabled: true
   - id: dvb_email

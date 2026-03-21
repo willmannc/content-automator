@@ -66,7 +66,7 @@ class Campaign:
     @property
     def brand_id(self) -> str:
         """Gibt die passende Brand-ID für die gewählte Plattform zurück."""
-        return "cw_linkedin" if self.platform == "linkedin" else "cw_social"
+        return "default_linkedin" if self.platform == "linkedin" else "default"
 
     @property
     def topic(self) -> dict:

@@ -71,7 +71,7 @@ class CampaignStrategist:
 
     def generate_single_post(self, description: str, strategy: dict,
                              platform: str = "instagram",
-                             brand_id: str = "cw_social") -> dict:
+                             brand_id: str = "default") -> dict:
         """Generiert einen einzelnen Post-Plan basierend auf einer Beschreibung."""
         existing_posts = strategy.get("posts", [])
         existing_desc = "\n".join(

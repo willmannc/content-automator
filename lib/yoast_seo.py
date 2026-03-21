@@ -103,7 +103,7 @@ class YoastSEO:
     def _build_seo_title(self, title):
         """Baut den SEO-Titel.
 
-        Format: Seitentitel | Christian Willmann Versicherungsmakler Mannheim
+        Format: Seitentitel | Brand-Name (aus config/brand.yaml)
         Max. 60 Zeichen empfohlen.
         """
         full_title = f"{title} | {SITE_NAME}"

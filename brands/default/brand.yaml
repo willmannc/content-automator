@@ -1,7 +1,8 @@
-# Brand-Konfiguration: CW Social Media (Instagram/TikTok)
+# Brand-Konfiguration: Social Media (Instagram/TikTok)
+# Passe diese Werte an dein Unternehmen an.
 
-brand_id: cw_social
-display_name: "CW Social Media"
+brand_id: default
+display_name: "Social Media"
 platforms:
   - instagram
   - tiktok
@@ -55,7 +56,7 @@ content:
 
 # Comic-Figur / Maskottchen
 mascot:
-  enabled: true
+  enabled: false
   file_pattern: "comic_{number}.png"
   emotions:
     1: "lächelnd"
@@ -81,11 +82,11 @@ carousel:
       role: "conversion"
 
 # linkin.bio-Link (wird in jede Instagram-Caption eingefügt)
-linkinbio: "https://linkin.bio/christianversichert"
+linkinbio: ""  # z.B. "https://linkin.bio/deinname"
 
 # Video / Reel
 video:
-  logo_file: "CW Kopie.png"  # Logo für Video-Outro-Overlay (aus brand_assets/logo/)
+  logo_file: ""  # Dein Logo (PNG) in brands/default/assets/ ablegen
   logo_duration: 3.0          # Sekunden, wie lange das Logo eingeblendet wird
   logo_fade_in: 0.5           # Sekunden Fade-In
   person_style: "Central European appearance, light to medium skin tone, natural hair colors (brown, blonde, dark brown)"

@@ -77,7 +77,7 @@ def main():
 
     topic = post.get("topic_angle", "")
     platform = post.get("platform", "linkedin")
-    brand_id = post.get("brand", "cw_linkedin")
+    brand_id = post.get("brand", "default_linkedin")
 
     print(f"\n{'='*60}")
     print(f"  Kampagne:  {campaign_id}")

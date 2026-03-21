@@ -26,7 +26,7 @@ class MediaUploader:
         alt_text = f"{title} {ALT_SUFFIX}"
         title_text = alt_text
         caption = f"{title} - {ALT_SUFFIX}"
-        description = f"Bild fuer die Seite '{title}' auf makler-willmann.de"
+        description = f"Bild fuer die Seite '{title}' auf der Website"
 
         media = self.wp.upload_media(
             file_path=file_path,

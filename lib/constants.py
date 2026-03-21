@@ -7,7 +7,7 @@ import os
 from lib import brand
 
 SITE_NAME = brand.get("name", "Versicherungsmakler")
-SITE_URL = os.getenv("WORDPRESS_URL", "https://makler-willmann.de")
+SITE_URL = os.getenv("WORDPRESS_URL", "https://example.com")
 
 BRAND_SUFFIX = brand.get("seo.brand_suffix", "versicherungsmakler")
 ALT_SUFFIX = brand.get("seo.image_alt_suffix", SITE_NAME)

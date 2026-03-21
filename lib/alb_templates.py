@@ -187,7 +187,7 @@ class ALBTemplates:
 
     # Standard-Termin-URL fuer CTAs
     from lib import brand as _brand
-    DEFAULT_TERMIN_URL = _brand.bookings_url() or 'https://maklerwillmann.zohobookings.eu/#/maklerwillmann'
+    DEFAULT_TERMIN_URL = _brand.bookings_url() or ''
 
     def build_blogbeitrag(self, haupttext_html, bild_url='', bild_attachment_id='',
                            bild_alt='', cta_label='', termin_url=''):
@@ -278,8 +278,8 @@ class ALBTemplates:
         sc = sc.replace('Wohngebaeudeversicherung', sparte)
         # Link zur Spartenseite
         sc = re.sub(
-            r'href="https://makler-willmann\.de/wohngebaeudeversicherung-mannheim/"',
-            f'href="https://makler-willmann.de/{sparte_url.strip("/")}/"',
+            r'href="https://example\.com/beispiel/"',
+            f'href="https://example.com/{sparte_url.strip("/")}/"',
             sc
         )
         return sc
