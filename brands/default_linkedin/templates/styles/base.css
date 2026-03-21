@@ -1,0 +1,127 @@
+/* === CW LinkedIn Brand Base Styles === */
+
+@font-face {
+    font-family: 'Montserrat';
+    src: url('fonts/Montserrat-Bold.ttf') format('truetype');
+    font-weight: 700;
+    font-style: normal;
+}
+
+@font-face {
+    font-family: 'Montserrat';
+    src: url('fonts/Montserrat-Regular.ttf') format('truetype');
+    font-weight: 400;
+    font-style: normal;
+}
+
+/* === CSS Variables === */
+:root {
+    --brand-navy: #1B2A4A;
+    --brand-cream: #F5F3EF;
+    --brand-gold: #C4953A;
+    --brand-gold-light: #D4A94A;
+    --brand-white: #FFFFFF;
+    --brand-text-dark: #2D2D2D;
+    --brand-text-muted: #5A6577;
+
+    --font-main: 'Montserrat', 'Helvetica Neue', Arial, sans-serif;
+}
+
+/* === Reset === */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+/* === Slide Container === */
+.slide {
+    width: 1080px;
+    height: 1080px;
+    position: relative;
+    overflow: hidden;
+    padding: 70px;
+    display: flex;
+    flex-direction: column;
+    font-family: var(--font-main);
+}
+
+/* === Background Variants === */
+.bg-dark {
+    background-color: var(--brand-navy);
+    color: var(--brand-white);
+}
+
+.bg-light {
+    background-color: var(--brand-cream);
+    color: var(--brand-text-dark);
+}
+
+/* === Gold Accent Line === */
+.accent-line {
+    width: 80px;
+    height: 4px;
+    background-color: var(--brand-gold);
+    border-radius: 2px;
+}
+
+.accent-line-long {
+    width: 120px;
+    height: 4px;
+    background-color: var(--brand-gold);
+    border-radius: 2px;
+}
+
+/* === Typography === */
+.headline-keyword {
+    font-family: var(--font-main);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    line-height: 1.1;
+    color: var(--brand-gold);
+}
+
+.headline-text {
+    font-family: var(--font-main);
+    font-weight: 700;
+    line-height: 1.15;
+}
+
+.body-text {
+    font-family: var(--font-main);
+    font-weight: 400;
+    line-height: 1.5;
+}
+
+.body-bold {
+    font-family: var(--font-main);
+    font-weight: 700;
+    line-height: 1.4;
+}
+
+/* === Hashtag === */
+.hashtag {
+    font-family: var(--font-main);
+    font-weight: 700;
+    font-size: 22px;
+    color: var(--brand-gold);
+    position: absolute;
+    bottom: 40px;
+    left: 70px;
+}
+
+/* === Content z-index === */
+.content {
+    position: relative;
+    z-index: 1;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+}

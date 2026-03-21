@@ -1,0 +1,154 @@
+# Brand-Konfiguration: CW Social Media (Instagram/TikTok)
+
+brand_id: cw_social
+display_name: "CW Social Media"
+platforms:
+  - instagram
+  - tiktok
+
+# Farben
+colors:
+  primary: "#1a5fa6"
+  secondary: "#d4eaf7"
+  accent: "#f0901e"
+  text_dark: "#1a3d6e"
+  text_light: "#ffffff"
+
+# Hintergrundfarben pro Slide-Position
+slide_backgrounds:
+  cover: "#1a5fa6"
+  content_1: "#d4eaf7"
+  content_2: "#1a5fa6"
+  content_3: "#d4eaf7"
+  cta: "#d4eaf7"
+
+# Schriften
+fonts:
+  headline: "BlackOpsOne"
+  body: "Montserrat"
+
+# Content-Generierung (Claude-Prompt)
+content:
+  language: "de"
+  tone: "positiv, ermutigend und nahbar. Professionell und loesungsorientiert, immer den Nutzen und die Chancen betonen."
+  tone_guidelines: |
+    GRUNDPRINZIP: Das Glas ist immer halb voll. Formuliere positiv – auch bei schwierigen Themen.
+    POSITIVE FORMULIERUNGEN:
+    - "Mit dem richtigen Schutz bist Du gut aufgestellt"
+    - "So sicherst Du Deine Zukunft ab"
+    - "Das kannst Du konkret tun"
+    - "Gute Nachricht: Es gibt Loesungen"
+    - "Darauf solltest Du achten – dann bist Du auf der sicheren Seite"
+    - Verstaendliche Erklaerungen ohne Fachjargon
+    - Konkrete Praxistipps und Handlungsempfehlungen
+    - Differenzierte Aussagen: "Das haengt von Deiner Situation ab – hier sind Deine Optionen"
+    - Ehrliche Einordnung mit Pros und Contras, dabei Loesungswege hervorheben
+    FAKTEN-REGELN:
+    - Nur belegbare Fakten und Zahlen mit Quelle verwenden
+    - Konkreter Nutzen und Mehrwert im Vordergrund
+  address_form: "Du"
+  brand_context: "Versicherungsmakler (Marke: CW)"
+  platform_hint: "Instagram"
+  model: "claude-sonnet-4-20250514"
+  gemini_model: "gemini-2.5-flash"
+  max_tokens: 2048
+
+# Comic-Figur / Maskottchen
+mascot:
+  enabled: true
+  file_pattern: "comic_{number}.png"
+  emotions:
+    1: "lächelnd"
+    2: "verschränkt/cool"
+    3: "nachdenklich"
+    4: "Idee/Glühbirne"
+    5: "achselzuckend/fragend"
+
+# Carousel-Aufbau
+carousel:
+  slide_count: 5
+  default_dimensions: "portrait"
+  slide_order:
+    - template: "cover"
+      role: "hook"
+    - template: "content_bullets"
+      role: "details"
+    - template: "content_stats"
+      role: "evidence"
+    - template: "content_checklist"
+      role: "actionable"
+    - template: "cta"
+      role: "conversion"
+
+# linkin.bio-Link (wird in jede Instagram-Caption eingefügt)
+linkinbio: "https://linkin.bio/christianversichert"
+
+# Video / Reel
+video:
+  logo_file: "CW Kopie.png"  # Logo für Video-Outro-Overlay (aus brand_assets/logo/)
+  logo_duration: 3.0          # Sekunden, wie lange das Logo eingeblendet wird
+  logo_fade_in: 0.5           # Sekunden Fade-In
+  person_style: "Central European appearance, light to medium skin tone, natural hair colors (brown, blonde, dark brown)"
+
+# Posting-Zeiten
+posting_times:
+  instagram:
+    - "08:00"
+    - "12:00"
+    - "19:00"
+  tiktok:
+    - "07:00"
+    - "12:00"
+    - "19:00"
+    - "22:00"
+
+# Farbthemen (bg, text, accent, header_bg, header_text)
+color_themes:
+  blau_dunkel:
+    bg: "#1a5fa6"
+    text: "#ffffff"
+    accent: "#f0901e"
+    header_bg: "#1a3d6e"
+    header_text: "#ffffff"
+  blau_hell:
+    bg: "#d4eaf7"
+    text: "#1a3d6e"
+    accent: "#f0901e"
+    header_bg: "#1a5fa6"
+    header_text: "#ffffff"
+  orange:
+    bg: "#f0901e"
+    text: "#ffffff"
+    accent: "#1a3d6e"
+    header_bg: "#1a3d6e"
+    header_text: "#ffffff"
+  marine:
+    bg: "#1a3d6e"
+    text: "#ffffff"
+    accent: "#f0901e"
+    header_bg: "#1a5fa6"
+    header_text: "#ffffff"
+  weiss:
+    bg: "#ffffff"
+    text: "#1a3d6e"
+    accent: "#f0901e"
+    header_bg: "#1a5fa6"
+    header_text: "#ffffff"
+
+# Farbsequenzen: Liste von Themen pro Slide (cover→bullets→stats→checklist→cta)
+color_sequences:
+  - id: klassisch
+    name: "Klassisch"
+    slides: [blau_dunkel, blau_hell, blau_dunkel, blau_hell, blau_hell]
+  - id: orange_pop
+    name: "Orange Pop"
+    slides: [blau_dunkel, blau_hell, orange, blau_hell, blau_dunkel]
+  - id: kraftvoll
+    name: "Kraftvoll"
+    slides: [marine, orange, blau_dunkel, blau_hell, orange]
+  - id: frisch
+    name: "Frisch"
+    slides: [blau_hell, blau_dunkel, weiss, blau_dunkel, blau_hell]
+  - id: bold
+    name: "Bold"
+    slides: [orange, marine, blau_hell, blau_dunkel, orange]

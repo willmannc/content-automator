@@ -1,0 +1,49 @@
+# Brand-Konfiguration fuer Website-Content
+# Passe diese Werte an dein Unternehmen an.
+# .env-Variablen haben Vorrang (Override via BRAND_*)
+
+# ── PFLICHTFELDER — bitte ausfuellen ──────────────────────────────
+name: ""                      # z.B. "Max Mustermann Versicherungsmakler"
+person_name: ""               # z.B. "Max Mustermann"
+company_title: ""             # z.B. "Versicherungsmakler"
+email: ""                     # z.B. "info@deine-website.de"
+city: ""                      # z.B. "Berlin"
+region: ""                    # z.B. "Berlin-Brandenburg"
+state: ""                     # z.B. "Berlin"
+country: "DE"
+
+regional_cities: []           # z.B. [Berlin, Potsdam, Brandenburg an der Havel]
+
+# ── Farben ────────────────────────────────────────────────────────
+colors:
+  primary: "#2962a8"
+  secondary: "#1a4a7a"
+  accent: "#e8a830"
+  light_bg: "#f7f7f7"
+  white: "#ffffff"
+
+# ── URLs ──────────────────────────────────────────────────────────
+urls:
+  bookings: ""                # z.B. "https://calendly.com/dein-name"
+  newsletter_base: ""         # z.B. "https://landingpage.vema-eg.de/deinname/newsletter"
+
+# ── SEO ───────────────────────────────────────────────────────────
+seo:
+  title_suffix: ""            # z.B. "Max Mustermann Versicherungsmakler"
+  image_alt_suffix: ""        # z.B. "Max Mustermann Versicherungsmakler Berlin"
+  brand_suffix: ""            # z.B. "max-mustermann-versicherungsmakler-berlin"
+  meta_template: "{title} - Dein {company_title} in {city}."
+  regional_keywords_to_remove: []  # z.B. [berlin, potsdam, brandenburg]
+
+# ── Call-to-Action Texte ──────────────────────────────────────────
+cta:
+  primary_label: "Jetzt Termin vereinbaren"
+  secondary_label: "Rueckruf anfordern"
+  interest_heading: "Interesse geweckt?"
+  interest_text: "Ich berate Dich gerne persoenlich und finde die beste Loesung fuer Dich."
+  ai_image_disclaimer: "Bilder sind KI-generiert"
+
+# ── Newsletter (optional) ────────────────────────────────────────
+dvb_sender: ""                # Email-Absender fuer DVB-Newsletter
+
+user_agent: "ContentAutomator/1.0"

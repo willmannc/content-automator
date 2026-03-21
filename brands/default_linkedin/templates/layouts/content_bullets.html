@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<link rel="stylesheet" href="file://{{ styles_path }}/base.css">
+<style>
+    @font-face {
+        font-family: 'Montserrat';
+        src: url('file://{{ fonts_path }}/Montserrat-Bold.ttf') format('truetype');
+        font-weight: 700;
+    }
+    @font-face {
+        font-family: 'Montserrat';
+        src: url('file://{{ fonts_path }}/Montserrat-Regular.ttf') format('truetype');
+        font-weight: 400;
+    }
+
+    .slide {
+        width: {{ width }}px;
+        height: {{ height }}px;
+        background-color: {{ bg_color | default('#F5F3EF') }};
+        color: {{ text_color | default('#2D2D2D') }};
+        padding: 70px;
+        display: flex;
+        flex-direction: column;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .header-bar {
+        background-color: {{ header_bg | default('#1B2A4A') }};
+        border-radius: 16px;
+        padding: 28px 36px;
+        margin-bottom: 40px;
+    }
+
+    .header-line {
+        font-family: 'Montserrat', sans-serif;
+        font-weight: 700;
+        text-align: center;
+        line-height: 1.15;
+    }
+
+    .header-keyword {
+        font-size: 48px;
+        color: {{ header_keyword | default('#C4953A') }};
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+    }
+
+    .header-sub {
+        font-size: 36px;
+        color: {{ header_text | default('#ffffff') }};
+    }
+
+    .intro-text {
+        font-family: 'Montserrat', sans-serif;
+        font-weight: 400;
+        font-size: 30px;
+        line-height: 1.4;
+        color: {{ text_color | default('#2D2D2D') }};
+        opacity: 0.7;
+        margin-bottom: 36px;
+    }
+
+    .bullet-item {
+        display: flex;
+        align-items: flex-start;
+        gap: 20px;
+        margin-bottom: 28px;
+    }
+
+    .bullet-icon {
+        width: 8px;
+        height: 8px;
+        background-color: {{ accent_color | default('#C4953A') }};
+        border-radius: 50%;
+        flex-shrink: 0;
+        margin-top: 14px;
+    }
+
+    .bullet-content {
+        flex: 1;
+    }
+
+    .bullet-title {
+        font-family: 'Montserrat', sans-serif;
+        font-weight: 700;
+        font-size: 34px;
+        color: {{ text_color | default('#2D2D2D') }};
+        line-height: 1.2;
+        margin-bottom: 6px;
+    }
+
+    .bullet-desc {
+        font-family: 'Montserrat', sans-serif;
+        font-weight: 400;
+        font-size: 26px;
+        color: {{ text_color | default('#2D2D2D') }};
+        opacity: 0.7;
+        line-height: 1.35;
+    }
+
+    .accent-line-bottom {
+        position: absolute;
+        bottom: 70px;
+        left: 70px;
+        width: 80px;
+        height: 4px;
+        background-color: {{ accent_color | default('#C4953A') }};
+        border-radius: 2px;
+    }
+</style>
+{% if custom_css %}<style>{{ custom_css }}</style>{% endif %}
+</head>
+<body>
+<div class="slide">
+    {% if header and header.lines %}
+    <div class="header-bar">
+        {% for line in header.lines %}
+        <div class="header-line {% if line.size and line.size >= 60 %}header-keyword{% else %}header-sub{% endif %}">
+            {{ line.text }}
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    {% if intro %}
+    <div class="intro-text">{{ intro }}</div>
+    {% endif %}
+
+    <div class="bullets">
+        {% for bullet in bullets %}
+        <div class="bullet-item">
+            <div class="bullet-icon"></div>
+            <div class="bullet-content">
+                <div class="bullet-title">{{ bullet.title }}</div>
+                <div class="bullet-desc">{{ bullet.desc }}</div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <div class="accent-line-bottom"></div>
+</div>
+</body>
+</html>

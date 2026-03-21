@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<style>
+    @font-face {
+        font-family: 'BlackOpsOne';
+        src: url('file://{{ fonts_path }}/BlackOpsOne-Regular.ttf') format('truetype');
+    }
+    @font-face {
+        font-family: 'Montserrat';
+        src: url('file://{{ fonts_path }}/Montserrat-Bold.ttf') format('truetype');
+        font-weight: 700;
+    }
+    @font-face {
+        font-family: 'Montserrat';
+        src: url('file://{{ fonts_path }}/Montserrat-Regular.ttf') format('truetype');
+        font-weight: 400;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    .slide {
+        width: {{ width }}px;
+        height: {{ height }}px;
+        background-color: {{ bg_color | default('#1a5fa6') }};
+        color: {{ text_color | default('#ffffff') }};
+        padding: 80px 60px 100px 60px;
+        display: flex;
+        flex-direction: column;
+        position: relative;
+        overflow: hidden;
+    }
+
+    /* Dekoratives Hintergrund-Element */
+    .bg-accent {
+        position: absolute;
+        top: -80px;
+        right: -60px;
+        width: 500px;
+        height: 500px;
+        border-radius: 50%;
+        background: {{ accent_color | default('#f0901e') }};
+        opacity: 0.08;
+    }
+
+    .bg-accent-2 {
+        position: absolute;
+        bottom: 200px;
+        left: -120px;
+        width: 350px;
+        height: 350px;
+        border-radius: 50%;
+        background: {{ accent_color | default('#f0901e') }};
+        opacity: 0.06;
+    }
+
+    .content-wrapper {
+        position: relative;
+        z-index: 1;
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+    }
+
+    /* Badge oben */
+    .badge {
+        background-color: {{ accent_color | default('#f0901e') }};
+        color: #ffffff;
+        font-family: 'Montserrat', sans-serif;
+        font-weight: 700;
+        font-size: 30px;
+        padding: 14px 32px;
+        border-radius: 50px;
+        align-self: flex-start;
+        text-transform: uppercase;
+        letter-spacing: 0.12em;
+        box-shadow: 0 4px 20px rgba(240, 144, 30, 0.4);
+    }
+
+    /* Headline-Bereich */
+    .headline-area {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        max-width: 700px;
+    }
+
+    .headline-stencil {
+        font-family: 'BlackOpsOne', Impact, sans-serif;
+        font-size: 110px;
+        color: {{ accent_color | default('#f0901e') }};
+        text-transform: uppercase;
+        line-height: 1.0;
+        letter-spacing: 0.02em;
+    }
+
+    .headline-normal {
+        font-family: 'Montserrat', sans-serif;
+        font-weight: 700;
+        font-size: 62px;
+        line-height: 1.15;
+        margin-top: 8px;
+    }
+
+    /* Teaser-Text */
+    .teaser-text {
+        font-family: 'Montserrat', sans-serif;
+        font-weight: 400;
+        font-size: 44px;
+        line-height: 1.35;
+        margin-top: 40px;
+        opacity: 0.85;
+        max-width: 700px;
+    }
+
+    /* Trennlinie */
+    .divider {
+        width: 100px;
+        height: 5px;
+        background-color: {{ accent_color | default('#f0901e') }};
+        margin: 36px 0;
+        border-radius: 3px;
+    }
+
+    /* CTA-Bereich unten */
+    .cta-area {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        margin-top: auto;
+    }
+
+    .cta-arrow {
+        width: 56px;
+        height: 56px;
+        background-color: {{ accent_color | default('#f0901e') }};
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+
+    .cta-text {
+        font-family: 'Montserrat', sans-serif;
+        font-weight: 700;
+        font-size: 36px;
+        letter-spacing: 0.04em;
+    }
+
+    /* Swipe-Up Hinweis */
+    .swipe-hint {
+        position: absolute;
+        bottom: 30px;
+        left: 0;
+        right: 0;
+        text-align: center;
+        font-family: 'Montserrat', sans-serif;
+        font-weight: 400;
+        font-size: 24px;
+        opacity: 0.5;
+        letter-spacing: 0.15em;
+        text-transform: uppercase;
+    }
+
+    /* Comic-Figur */
+    .comic-character {
+        position: absolute;
+        bottom: 60px;
+        right: 20px;
+        z-index: 2;
+    }
+
+    .comic-character img {
+        height: 500px;
+        width: auto;
+    }
+</style>
+</head>
+<body>
+<div class="slide">
+    <div class="bg-accent"></div>
+    <div class="bg-accent-2"></div>
+
+    <div class="content-wrapper">
+        {% if badge_text %}
+        <div class="badge">{{ badge_text }}</div>
+        {% endif %}
+
+        <div class="headline-area">
+            {% for part in headline %}
+            {% if part.style == 'stencil' %}
+            <div class="headline-stencil">{{ part.text }}</div>
+            {% else %}
+            <div class="headline-normal" {% if part.color %}style="color: {{ part.color }};"{% endif %}>{{ part.text }}</div>
+            {% endif %}
+            {% endfor %}
+
+            {% if teaser %}
+            <div class="divider"></div>
+            <div class="teaser-text">{{ teaser }}</div>
+            {% endif %}
+        </div>
+
+        {% if cta_text %}
+        <div class="cta-area">
+            <div class="cta-arrow">
+                <svg width="28" height="28" viewBox="0 0 28 28">
+                    <path d="M6,14 L20,14 M15,8 L21,14 L15,20" stroke="#ffffff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+            </div>
+            <div class="cta-text">{{ cta_text }}</div>
+        </div>
+        {% endif %}
+    </div>
+
+    {% if comic %}
+    <div class="comic-character">
+        <img src="file://{{ assets_path }}/comic_{{ comic }}.png" alt="">
+    </div>
+    {% endif %}
+
+    <div class="swipe-hint">Zum Post</div>
+</div>
+</body>
+</html>

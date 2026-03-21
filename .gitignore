@@ -1,0 +1,15 @@
+venv/
+__pycache__/
+*.pyc
+.env
+logs/
+output/
+campaigns/
+single_posts/
+*.json
+!package.json
+!config/*.json
+!templates/**/*.json
+data/newsletter_processed.yaml
+assets/newsletter/scraped/
+.DS_Store

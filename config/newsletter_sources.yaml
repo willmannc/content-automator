@@ -1,0 +1,26 @@
+sources:
+  - id: vema_privat
+    name: "VEMA Privatarchiv"
+    type: web
+    url: "https://landingpage.vema-eg.de/maklerwillmann/newsletter/privatarchiv"
+    category: privat
+    enabled: true
+  - id: vema_gewerbe
+    name: "VEMA Gewerbearchiv"
+    type: web
+    url: "https://landingpage.vema-eg.de/maklerwillmann/newsletter/gewerbearchiv"
+    category: gewerbe
+    enabled: true
+  - id: vema_panorama
+    name: "VEMA Panorama"
+    type: web
+    url: "https://landingpage.vema-eg.de/maklerwillmann/newsletter/panorama"
+    category: both
+    enabled: true
+  - id: dvb_email
+    name: "DVB - Digitales Vermittlerbuero"
+    type: email
+    sender: "keine-antwort-an-christian-willmann@mailings.digitales-vermittlerbuero.de"
+    category: both
+    note: "Erkennung privat/gewerbe anhand URL (vorsorge_aktuell/mittelstand_aktuell)"
+    enabled: true

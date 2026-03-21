@@ -1,0 +1,166 @@
+# Brand-Konfiguration: CW LinkedIn (professionell)
+
+brand_id: cw_linkedin
+display_name: "CW LinkedIn"
+platforms:
+  - linkedin
+
+# Farben - professionell, seriös
+colors:
+  primary: "#1B2A4A"
+  secondary: "#F5F3EF"
+  accent: "#C4953A"
+  text_dark: "#2D2D2D"
+  text_light: "#FFFFFF"
+
+# Hintergrundfarben pro Slide-Position
+slide_backgrounds:
+  cover: "#1B2A4A"
+  content_1: "#F5F3EF"
+  content_2: "#1B2A4A"
+  content_3: "#F5F3EF"
+  cta: "#F5F3EF"
+
+# Schriften - nur Montserrat (kein Stencil)
+fonts:
+  headline: "Montserrat"
+  body: "Montserrat"
+
+# Content-Generierung (Claude-Prompt)
+content:
+  language: "de"
+  tone: "positiv, loesungsorientiert und ermutigend. Fachlich kompetent, nahbar und konstruktiv. Immer den Nutzen und die Chancen betonen, mit konkretem Mehrwert fuer den Leser."
+  tone_guidelines: |
+    GRUNDPRINZIP: Das Glas ist immer halb voll. Formuliere positiv – auch bei schwierigen Themen.
+    POSITIVE FORMULIERUNGEN:
+    - "Mit dem richtigen Schutz bist Du gut aufgestellt"
+    - "So sicherst Du Deine Zukunft ab"
+    - "Aktuelle Zahlen zeigen neue Chancen"
+    - "Darauf solltest Du achten – so gehst Du auf Nummer sicher"
+    - "Gute Nachricht: Es gibt konkrete Loesungen"
+    - Konkreter Aufhaenger: aktuelle Gesetzesaenderung, lokales Ereignis, Branchennews
+    - Differenzierte Empfehlungen: "Das haengt von Deiner Situation ab – hier sind die Optionen"
+    - Ehrliche Pros und Contras aufzeigen, dabei Loesungswege betonen
+    - Positionierung als kompetenter Berater, der proaktiv Chancen aufzeigt
+    FAKTEN-REGELN:
+    - Nur belegbare Fakten mit Quellenangabe verwenden
+    - Allgemeine Szenarien oder echte Ereignisse statt erfundener Kundengeschichten
+    - Lokale Aufhaenger aus Mannheim und der Rhein-Neckar-Region einbauen
+  address_form: "Du"
+  brand_context: "Versicherungsmakler (Marke: CW) - Fullservice-Absicherungskonzepte für Geschäftsführer und Unternehmer"
+  platform_hint: "LinkedIn"
+  model: "claude-sonnet-4-20250514"
+  gemini_model: "gemini-2.5-flash"
+  max_tokens: 2048
+
+# Kein Maskottchen für LinkedIn
+mascot:
+  enabled: false
+
+# Carousel-Aufbau
+carousel:
+  slide_count: 5
+  default_dimensions: "square"
+  slide_order:
+    - template: "cover"
+      role: "hook"
+    - template: "content_bullets"
+      role: "details"
+    - template: "content_stats"
+      role: "evidence"
+    - template: "content_checklist"
+      role: "actionable"
+    - template: "cta"
+      role: "conversion"
+
+# Posting-Zeiten (Business-Hours)
+posting_times:
+  linkedin:
+    - "07:30"
+    - "12:00"
+    - "17:30"
+
+# Farbthemen
+color_themes:
+  marine_dunkel:
+    bg: "#1B2A4A"
+    text: "#ffffff"
+    accent: "#C4953A"
+    header_bg: "#0f1d36"
+    header_text: "#ffffff"
+    header_keyword: "#C4953A"
+    primary: "#1B2A4A"
+    accent_text: "#1B2A4A"
+    button_bg: "#C4953A"
+    button_text: "#1B2A4A"
+    card_bg: "#ffffff"
+    card_text: "#2D2D2D"
+  creme:
+    bg: "#F5F3EF"
+    text: "#2D2D2D"
+    accent: "#C4953A"
+    header_bg: "#1B2A4A"
+    header_text: "#ffffff"
+    header_keyword: "#C4953A"
+    primary: "#1B2A4A"
+    accent_text: "#1B2A4A"
+    button_bg: "#1B2A4A"
+    button_text: "#ffffff"
+    card_bg: "#ffffff"
+    card_text: "#2D2D2D"
+  gold:
+    bg: "#C4953A"
+    text: "#1B2A4A"
+    accent: "#1B2A4A"
+    header_bg: "#1B2A4A"
+    header_text: "#ffffff"
+    header_keyword: "#C4953A"
+    primary: "#1B2A4A"
+    accent_text: "#ffffff"
+    button_bg: "#1B2A4A"
+    button_text: "#ffffff"
+    card_bg: "#ffffff"
+    card_text: "#2D2D2D"
+  tief_dunkel:
+    bg: "#0f1d36"
+    text: "#ffffff"
+    accent: "#C4953A"
+    header_bg: "#1B2A4A"
+    header_text: "#ffffff"
+    header_keyword: "#C4953A"
+    primary: "#1B2A4A"
+    accent_text: "#1B2A4A"
+    button_bg: "#C4953A"
+    button_text: "#1B2A4A"
+    card_bg: "#ffffff"
+    card_text: "#2D2D2D"
+  weiss:
+    bg: "#ffffff"
+    text: "#2D2D2D"
+    accent: "#C4953A"
+    header_bg: "#1B2A4A"
+    header_text: "#ffffff"
+    header_keyword: "#C4953A"
+    primary: "#1B2A4A"
+    accent_text: "#1B2A4A"
+    button_bg: "#1B2A4A"
+    button_text: "#ffffff"
+    card_bg: "#F5F3EF"
+    card_text: "#2D2D2D"
+
+color_sequences:
+  - id: klassisch
+    name: "Klassisch"
+    slides: [marine_dunkel, creme, marine_dunkel, creme, creme]
+  - id: gold_akzent
+    name: "Gold Akzent"
+    slides: [marine_dunkel, creme, gold, creme, marine_dunkel]
+  - id: hell_start
+    name: "Hell-Start"
+    slides: [creme, marine_dunkel, creme, marine_dunkel, creme]
+  - id: premium
+    name: "Premium"
+    slides: [tief_dunkel, gold, tief_dunkel, creme, tief_dunkel]
+  - id: clean
+    name: "Clean"
+    slides: [weiss, marine_dunkel, weiss, marine_dunkel, weiss]

@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<link rel="stylesheet" href="file://{{ styles_path }}/base.css">
+<style>
+    @font-face {
+        font-family: 'Montserrat';
+        src: url('file://{{ fonts_path }}/Montserrat-Bold.ttf') format('truetype');
+        font-weight: 700;
+    }
+    @font-face {
+        font-family: 'Montserrat';
+        src: url('file://{{ fonts_path }}/Montserrat-Regular.ttf') format('truetype');
+        font-weight: 400;
+    }
+
+    .slide {
+        width: {{ width }}px;
+        height: {{ height }}px;
+        background-color: {{ bg_color | default('#F5F3EF') }};
+        color: {{ text_color | default('#2D2D2D') }};
+        padding: 70px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .accent-line {
+        width: 80px;
+        height: 4px;
+        background-color: {{ accent_color | default('#C4953A') }};
+        border-radius: 2px;
+        margin-bottom: 36px;
+    }
+
+    .headline {
+        font-family: 'Montserrat', sans-serif;
+        font-weight: 700;
+        font-size: 48px;
+        line-height: 1.15;
+        color: {{ text_color | default('#2D2D2D') }};
+        margin-bottom: 16px;
+    }
+
+    .headline .keyword {
+        color: {{ accent_color | default('#C4953A') }};
+    }
+
+    .body-text {
+        font-family: 'Montserrat', sans-serif;
+        font-weight: 700;
+        font-size: 28px;
+        line-height: 1.3;
+        color: {{ text_color | default('#2D2D2D') }};
+        opacity: 0.7;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        margin-bottom: 32px;
+    }
+
+    .bullet-list {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        margin-bottom: 44px;
+    }
+
+    .bullet-item {
+        display: flex;
+        align-items: flex-start;
+        gap: 14px;
+    }
+
+    .bullet-dash {
+        font-family: 'Montserrat', sans-serif;
+        font-weight: 400;
+        font-size: 26px;
+        color: {{ accent_color | default('#C4953A') }};
+        flex-shrink: 0;
+    }
+
+    .bullet-text {
+        font-family: 'Montserrat', sans-serif;
+        font-weight: 400;
+        font-size: 26px;
+        line-height: 1.35;
+        color: {{ text_color | default('#2D2D2D') }};
+        opacity: 0.7;
+        font-style: italic;
+    }
+
+    .cta-button {
+        display: inline-block;
+        align-self: flex-start;
+        background-color: {{ button_bg | default('#1B2A4A') }};
+        color: {{ button_text | default('#ffffff') }};
+        font-family: 'Montserrat', sans-serif;
+        font-weight: 700;
+        font-size: 30px;
+        padding: 22px 44px;
+        border-radius: 12px;
+        line-height: 1.3;
+        letter-spacing: 0.02em;
+    }
+
+    .bottom-line {
+        position: absolute;
+        bottom: 70px;
+        left: 70px;
+        right: 70px;
+        height: 2px;
+        background: linear-gradient(90deg, {{ accent_color | default('#C4953A') }} 30%, transparent 100%);
+    }
+</style>
+{% if custom_css %}<style>{{ custom_css }}</style>{% endif %}
+</head>
+<body>
+<div class="slide">
+    <div class="accent-line"></div>
+
+    <div class="headline">
+        {% for part in headline %}
+        {% if part.style == 'stencil' %}
+        <span class="keyword">{{ part.text }}</span>
+        {% else %}
+        <span>{{ part.text }}</span>
+        {% endif %}
+        {% endfor %}
+    </div>
+
+    {% if body %}
+    <div class="body-text">{{ body }}</div>
+    {% endif %}
+
+    {% if bullets %}
+    <div class="bullet-list">
+        {% for bullet in bullets %}
+        <div class="bullet-item">
+            <span class="bullet-dash">&mdash;</span>
+            <span class="bullet-text">{{ bullet }}</span>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    {% if cta_text %}
+    <div class="cta-button">{{ cta_text | replace('\\n', '<br>') | safe }}</div>
+    {% endif %}
+
+    <div class="bottom-line"></div>
+</div>
+</body>
+</html>

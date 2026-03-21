@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<link rel="stylesheet" href="file://{{ styles_path }}/base.css">
+<style>
+    @font-face {
+        font-family: 'Montserrat';
+        src: url('file://{{ fonts_path }}/Montserrat-Bold.ttf') format('truetype');
+        font-weight: 700;
+    }
+    @font-face {
+        font-family: 'Montserrat';
+        src: url('file://{{ fonts_path }}/Montserrat-Regular.ttf') format('truetype');
+        font-weight: 400;
+    }
+
+    .slide {
+        width: {{ width }}px;
+        height: {{ height }}px;
+        background-color: {{ bg_color | default('#F5F3EF') }};
+        color: {{ text_color | default('#2D2D2D') }};
+        padding: 70px;
+        display: flex;
+        flex-direction: column;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .headline {
+        font-family: 'Montserrat', sans-serif;
+        font-weight: 700;
+        font-size: 46px;
+        line-height: 1.15;
+        margin-bottom: 16px;
+        color: {{ text_color | default('#2D2D2D') }};
+    }
+
+    .headline .keyword {
+        color: {{ accent_color | default('#C4953A') }};
+    }
+
+    .subtitle {
+        font-family: 'Montserrat', sans-serif;
+        font-weight: 400;
+        font-size: 26px;
+        line-height: 1.4;
+        color: {{ text_color | default('#2D2D2D') }};
+        opacity: 0.7;
+        margin-bottom: 40px;
+    }
+
+    .check-list {
+        display: flex;
+        flex-direction: column;
+        gap: 24px;
+    }
+
+    .check-item {
+        display: flex;
+        align-items: flex-start;
+        gap: 18px;
+        background: {{ card_bg | default('#ffffff') }};
+        padding: 22px 26px;
+        border-radius: 12px;
+        border-left: 4px solid {{ accent_color | default('#C4953A') }};
+    }
+
+    .check-icon {
+        width: 32px;
+        height: 32px;
+        flex-shrink: 0;
+        margin-top: 2px;
+    }
+
+    .check-text {
+        font-family: 'Montserrat', sans-serif;
+        font-weight: 400;
+        font-size: 28px;
+        line-height: 1.35;
+        color: {{ card_text | default('#2D2D2D') }};
+    }
+
+    .accent-line-bottom {
+        position: absolute;
+        bottom: 70px;
+        left: 70px;
+        width: 80px;
+        height: 4px;
+        background-color: {{ accent_color | default('#C4953A') }};
+        border-radius: 2px;
+    }
+</style>
+{% if custom_css %}<style>{{ custom_css }}</style>{% endif %}
+</head>
+<body>
+<div class="slide">
+    <div class="headline">
+        {% for part in headline %}
+        {% if part.style == 'stencil' %}
+        <span class="keyword">{{ part.text }}</span>
+        {% else %}
+        <span>{{ part.text }}</span>
+        {% endif %}
+        {% endfor %}
+    </div>
+
+    {% if subtitle %}
+    <div class="subtitle">{{ subtitle }}</div>
+    {% endif %}
+
+    <div class="check-list">
+        {% for item in items %}
+        <div class="check-item">
+            <svg class="check-icon" viewBox="0 0 32 32" fill="none">
+                <circle cx="16" cy="16" r="14" fill="{{ accent_color | default('#C4953A') }}" opacity="0.15"/>
+                <path d="M10 16.5L14 20.5L22 12.5" stroke="{{ accent_color | default('#C4953A') }}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <div class="check-text">{{ item }}</div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <div class="accent-line-bottom"></div>
+</div>
+</body>
+</html>

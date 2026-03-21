@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<style>
+    @font-face {
+        font-family: 'BlackOpsOne';
+        src: url('file://{{ fonts_path }}/BlackOpsOne-Regular.ttf') format('truetype');
+    }
+    @font-face {
+        font-family: 'Montserrat';
+        src: url('file://{{ fonts_path }}/Montserrat-Bold.ttf') format('truetype');
+        font-weight: 700;
+    }
+    @font-face {
+        font-family: 'Montserrat';
+        src: url('file://{{ fonts_path }}/Montserrat-Regular.ttf') format('truetype');
+        font-weight: 400;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    .slide {
+        width: {{ width }}px;
+        height: {{ height }}px;
+        background-color: {{ bg_color | default('#d4eaf7') }};
+        color: {{ text_color | default('#1a3d6e') }};
+        padding: 50px 60px 60px 60px;
+        display: flex;
+        flex-direction: column;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .content-area {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        max-width: 620px;
+    }
+
+    .headline {
+        font-family: 'Montserrat', sans-serif;
+        font-weight: 700;
+        font-size: 68px;
+        line-height: 1.15;
+        margin-bottom: 16px;
+    }
+
+    .headline .stencil {
+        font-family: 'BlackOpsOne', Impact, sans-serif;
+        font-size: 112px;
+        text-transform: uppercase;
+        color: {{ accent_color | default('#f0901e') }};
+        display: block;
+        line-height: 1.05;
+    }
+
+    .body-text {
+        font-family: 'Montserrat', sans-serif;
+        font-weight: 700;
+        font-size: 52px;
+        line-height: 1.3;
+        margin-top: 24px;
+        margin-bottom: 28px;
+        letter-spacing: 0.02em;
+    }
+
+    .bullet-mini {
+        display: flex;
+        align-items: flex-start;
+        gap: 14px;
+        margin-bottom: 18px;
+    }
+
+    .bullet-mini-icon {
+        width: 30px;
+        height: 30px;
+        flex-shrink: 0;
+        margin-top: 10px;
+    }
+
+    .bullet-mini-text {
+        font-family: 'Montserrat', sans-serif;
+        font-weight: 400;
+        font-size: 38px;
+        line-height: 1.3;
+        font-style: italic;
+    }
+
+    /* Sprechblase */
+    .speech-bubble {
+        background-color: {{ accent_color | default('#f0901e') }};
+        color: #ffffff;
+        font-family: 'Montserrat', sans-serif;
+        font-weight: 700;
+        font-size: 46px;
+        padding: 24px 44px;
+        border-radius: 24px;
+        line-height: 1.25;
+        margin-top: 34px;
+        display: inline-block;
+        position: relative;
+        align-self: flex-start;
+        box-shadow: 0 4px 16px rgba(240, 144, 30, 0.3);
+    }
+
+    .speech-bubble::after {
+        content: '';
+        position: absolute;
+        bottom: -18px;
+        right: 36px;
+        width: 0;
+        height: 0;
+        border-left: 20px solid transparent;
+        border-right: 6px solid transparent;
+        border-top: 20px solid {{ accent_color | default('#f0901e') }};
+    }
+
+    .comic-character {
+        position: absolute;
+        bottom: 0;
+        right: 20px;
+    }
+
+    .comic-character img {
+        height: 520px;
+        width: auto;
+    }
+</style>
+{% if custom_css %}<style>{{ custom_css }}</style>{% endif %}
+</head>
+<body>
+<div class="slide{{ ' has-comic' if comic else '' }}">
+    <div class="content-area">
+        {% if headline %}
+        <div class="headline">
+            {% for part in headline %}
+            {% if part.style == 'stencil' %}
+            <span class="stencil">{{ part.text }}</span>
+            {% else %}
+            <span>{{ part.text }}</span>
+            {% endif %}
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        {% if body %}
+        <div class="body-text">{{ body }}</div>
+        {% endif %}
+
+        {% if bullets %}
+        <div style="margin-bottom: 6px;">
+            {% for bullet in bullets %}
+            <div class="bullet-mini">
+                <svg class="bullet-mini-icon" viewBox="0 0 30 30">
+                    <circle cx="15" cy="15" r="13" fill="{{ header_bg | default('#1a5fa6') }}" opacity="0.2"/>
+                    <path d="M10,15 L14,19 L21,11" stroke="{{ header_bg | default('#1a5fa6') }}" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                <div class="bullet-mini-text">{{ bullet }}</div>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        {% if cta_text %}
+        <div class="speech-bubble">{{ cta_text }}</div>
+        {% endif %}
+    </div>
+
+    {% if comic %}
+    <div class="comic-character">
+        <img src="file://{{ assets_path }}/comic_{{ comic }}.png" alt="">
+    </div>
+    {% endif %}
+</div>
+</body>
+</html>

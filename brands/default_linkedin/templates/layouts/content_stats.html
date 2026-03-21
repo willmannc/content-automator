@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<link rel="stylesheet" href="file://{{ styles_path }}/base.css">
+<style>
+    @font-face {
+        font-family: 'Montserrat';
+        src: url('file://{{ fonts_path }}/Montserrat-Bold.ttf') format('truetype');
+        font-weight: 700;
+    }
+    @font-face {
+        font-family: 'Montserrat';
+        src: url('file://{{ fonts_path }}/Montserrat-Regular.ttf') format('truetype');
+        font-weight: 400;
+    }
+
+    .slide {
+        width: {{ width }}px;
+        height: {{ height }}px;
+        background-color: {{ bg_color | default('#1B2A4A') }};
+        color: {{ text_color | default('#ffffff') }};
+        padding: 70px;
+        display: flex;
+        flex-direction: column;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .headline {
+        font-family: 'Montserrat', sans-serif;
+        font-weight: 400;
+        font-size: 30px;
+        color: {{ text_color | default('#ffffff') }};
+        opacity: 0.7;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        margin-bottom: 40px;
+    }
+
+    .stats-container {
+        display: flex;
+        flex-direction: column;
+        gap: 32px;
+        margin-bottom: 40px;
+    }
+
+    .stat-item {
+        display: flex;
+        align-items: baseline;
+        gap: 20px;
+    }
+
+    .stat-number {
+        font-family: 'Montserrat', sans-serif;
+        font-weight: 700;
+        font-size: 80px;
+        color: {{ accent_color | default('#C4953A') }};
+        line-height: 1.0;
+        letter-spacing: -0.02em;
+    }
+
+    .stat-label {
+        font-family: 'Montserrat', sans-serif;
+        font-weight: 700;
+        font-size: 32px;
+        color: {{ text_color | default('#ffffff') }};
+        line-height: 1.2;
+    }
+
+    .body-text {
+        font-family: 'Montserrat', sans-serif;
+        font-weight: 400;
+        font-size: 28px;
+        line-height: 1.5;
+        color: {{ text_color | default('#ffffff') }};
+        opacity: 0.8;
+        margin-bottom: 32px;
+    }
+
+    .highlight-box {
+        background-color: {{ accent_color | default('#C4953A') }};
+        color: {{ accent_text | default('#1B2A4A') }};
+        font-family: 'Montserrat', sans-serif;
+        font-weight: 700;
+        font-size: 26px;
+        line-height: 1.3;
+        padding: 20px 28px;
+        border-radius: 12px;
+        align-self: flex-start;
+    }
+
+    .accent-line-top {
+        width: 80px;
+        height: 4px;
+        background-color: {{ accent_color | default('#C4953A') }};
+        border-radius: 2px;
+        margin-bottom: 40px;
+    }
+</style>
+{% if custom_css %}<style>{{ custom_css }}</style>{% endif %}
+</head>
+<body>
+<div class="slide">
+    <div class="accent-line-top"></div>
+
+    {% if headline %}
+    <div class="headline">{{ headline }}</div>
+    {% endif %}
+
+    <div class="stats-container">
+        {% for stat in stats %}
+        <div class="stat-item">
+            <div class="stat-number">{{ stat.number }}</div>
+            <div class="stat-label" {% if stat.label_color %}style="color: {{ stat.label_color }};"{% endif %}>{{ stat.label }}</div>
+        </div>
+        {% endfor %}
+    </div>
+
+    {% if body %}
+    <div class="body-text">{{ body }}</div>
+    {% endif %}
+
+    {% if highlight %}
+    <div class="highlight-box">{{ highlight }}</div>
+    {% endif %}
+</div>
+</body>
+</html>
