@@ -253,6 +253,73 @@ def save_newsletter():
     return jsonify({"ok": True, "message": "Newsletter-Quellen gespeichert"})
 
 
+# ── Operations-Routen ────────────────────────────────────────────
+
+@app.route("/operations")
+def operations():
+    """Operations-Dashboard: Kampagnen, Queues, Drafts."""
+    from social.campaign_manager import CampaignManager
+    import glob
+
+    mgr = CampaignManager()
+    campaigns = mgr.list_campaigns()
+
+    # Queues laden
+    queues = {}
+    for q_name in ("instagram_queue", "linkedin_queue", "instagram_story_queue"):
+        q_path = BASE_DIR / f"{q_name}.yaml"
+        if q_path.exists():
+            with open(q_path, encoding="utf-8") as f:
+                data = yaml.safe_load(f)
+            if isinstance(data, list):
+                queues[q_name] = data
+            elif isinstance(data, dict) and "posts" in data:
+                queues[q_name] = data["posts"]
+            else:
+                queues[q_name] = []
+        else:
+            queues[q_name] = []
+
+    # Newsletter-Status
+    nl_status_path = BASE_DIR / "output" / "newsletter_status.yaml"
+    nl_status = {}
+    if nl_status_path.exists():
+        with open(nl_status_path, encoding="utf-8") as f:
+            nl_status = yaml.safe_load(f) or {}
+
+    # Newsletter-Quellen
+    nl_sources = _read_yaml(NEWSLETTER_YAML)
+
+    # Trend-Status
+    trend_path = BASE_DIR / "output" / "trend_status.yaml"
+    trend_status = {}
+    if trend_path.exists():
+        with open(trend_path, encoding="utf-8") as f:
+            trend_status = yaml.safe_load(f) or {}
+
+    # Archiv zaehlen
+    archive_dir = BASE_DIR / "campaigns" / "_archiv"
+    archive_count = len(list(archive_dir.iterdir())) if archive_dir.exists() else 0
+
+    return render_template("operations.html",
+        campaigns=campaigns,
+        queues=queues,
+        nl_status=nl_status,
+        nl_sources=nl_sources,
+        trend_status=trend_status,
+        archive_count=archive_count,
+    )
+
+
+@app.route("/api/archive-campaigns", methods=["POST"])
+def api_archive():
+    """Archiviert abgeschlossene Kampagnen."""
+    from social.campaign_manager import CampaignManager
+    mgr = CampaignManager()
+    archived = mgr.archive_finished()
+    return jsonify({"ok": True, "archived": archived, "count": len(archived)})
+
+
 @app.route("/upload/asset/<brand_id>", methods=["POST"])
 def upload_asset(brand_id):
     """Laedt eine Datei in den Assets-Ordner eines Brands hoch."""
