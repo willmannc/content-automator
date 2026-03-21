@@ -15,19 +15,41 @@ class WPClient:
         if config_path:
             load_dotenv(config_path)
         else:
-            load_dotenv(os.path.join(os.path.dirname(__file__), '..', 'config.env'))
+            load_dotenv(os.path.join(os.path.dirname(__file__), '..', '.env'))
 
-        self.site_url = os.getenv('WP_SITE_URL', '').rstrip('/')
-        self.username = os.getenv('WP_USERNAME', '')
-        self.app_password = os.getenv('WP_APP_PASSWORD', '')
+        self.site_url = (os.getenv('WORDPRESS_URL') or os.getenv('WP_SITE_URL', '')).rstrip('/')
+        self.username = os.getenv('WORDPRESS_USER') or os.getenv('WP_USERNAME', '')
+        self.app_password = os.getenv('WORDPRESS_APP_PASSWORD') or os.getenv('WP_APP_PASSWORD', '')
         self.api_base = f"{self.site_url}/wp-json/wp/v2"
         self.auth = HTTPBasicAuth(self.username, self.app_password)
         self.session = requests.Session()
         self.session.auth = self.auth
         self.session.headers.update({
-            'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) MaklerWillmannTool/1.0',
+            'User-Agent': 'ContentAutomator/1.0',
         })
         self.dry_run = False
+        self._theme = None
+
+    def detect_theme(self):
+        """Erkennt das aktive WordPress-Theme (gecacht)."""
+        if self._theme is not None:
+            return self._theme
+        try:
+            r = self.session.get(f"{self.site_url}/wp-json/wp/v2/themes", params={"status": "active"})
+            if r.status_code == 200:
+                themes = r.json()
+                if themes:
+                    self._theme = list(themes.keys())[0] if isinstance(themes, dict) else themes[0].get("stylesheet", "")
+                    return self._theme
+        except Exception:
+            pass
+        self._theme = ""
+        return self._theme
+
+    def uses_enfold(self):
+        """True wenn das Enfold/Flavor Theme aktiv ist."""
+        theme = self.detect_theme()
+        return "enfold" in theme.lower() or "flavor" in theme.lower()
 
     def test_connection(self):
         """Teste die Verbindung zur WordPress REST API inkl. Schreibrechte."""
