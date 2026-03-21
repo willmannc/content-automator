@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="de" class="h-full">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <title>{% block title %}Dashboard{% endblock %} - Content Automator</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/htmx.org@2.0.4"></script>
+  <style>
+    @keyframes pulse-dot { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+    .pulse-dot { animation: pulse-dot 2s ease-in-out infinite; }
+    .htmx-indicator { opacity: 0; transition: opacity 200ms; }
+    .htmx-request .htmx-indicator { opacity: 1; }
+    .saved { animation: flash-green 1s ease; }
+    @keyframes flash-green { 0% { background: #dcfce7; } 100% { background: transparent; } }
+  </style>
+  {% block head %}{% endblock %}
+</head>
+<body class="h-full bg-gray-50 text-gray-900">
+
+  <nav class="bg-slate-800 text-white shadow-lg">
+    <div class="max-w-7xl mx-auto px-4">
+      <div class="flex items-center justify-between h-14">
+        <a href="/" class="text-lg font-bold tracking-tight">Content Automator</a>
+        <div class="flex space-x-1">
+          {% set nav_items = [
+            ("/", "Uebersicht", "index"),
+            ("/social", "Social Media", "social"),
+            ("/trends", "Trends", "trends"),
+            ("/website", "Website", "website"),
+            ("/config", "Konfiguration", "config"),
+          ] %}
+          {% for href, label, name in nav_items %}
+          <a href="{{ href }}"
+             class="px-3 py-2 rounded text-sm font-medium
+                    {% if active_page == name %}bg-slate-600{% else %}hover:bg-slate-700{% endif %}">
+            {{ label }}
+          </a>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <main class="max-w-7xl mx-auto px-4 py-6">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="text-center text-xs text-gray-400 py-4">
+    Content Automator Dashboard &middot; Auto-Refresh via HTMX
+  </footer>
+
+</body>
+</html>

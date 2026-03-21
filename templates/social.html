@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% set active_page = "social" %}
+{% block title %}Social Media{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+
+  <div class="flex items-center justify-between">
+    <h1 class="text-xl font-bold">Social Media</h1>
+    <div class="flex items-center space-x-2">
+      <button onclick="archiveCampaigns()"
+              class="px-3 py-1.5 text-sm bg-white border rounded-lg hover:bg-gray-50 font-medium text-gray-700">
+        Abgeschlossene archivieren
+      </button>
+    </div>
+  </div>
+
+  <!-- Queue-Stats -->
+  <div class="grid grid-cols-3 gap-4">
+    {% for q_key, q_label, q_color in [
+      ("instagram", "Instagram", "pink"),
+      ("linkedin", "LinkedIn", "blue"),
+      ("stories", "Stories", "purple"),
+    ] %}
+    <div class="bg-white rounded-lg shadow p-4">
+      <div class="flex items-center justify-between">
+        <span class="text-sm font-medium text-gray-700">{{ q_label }} Queue</span>
+        <span class="text-2xl font-bold text-{{ q_color }}-600">{{ queues.get(q_key, [])|length }}</span>
+      </div>
+      {% set items = queues.get(q_key, []) %}
+      {% if items %}
+      <div class="mt-2 space-y-1">
+        {% for item in items[:3] %}
+        <div class="text-xs p-1.5 rounded bg-{{ q_color }}-50 truncate">
+          {{ item.get('title', item.get('topic', item.get('caption', '?')[:40])) }}
+        </div>
+        {% endfor %}
+        {% if items|length > 3 %}<p class="text-xs text-gray-400">+ {{ items|length - 3 }} weitere</p>{% endif %}
+      </div>
+      {% else %}
+      <p class="text-xs text-gray-400 mt-2">Leer</p>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+
+  <!-- Kampagnen-Tabelle -->
+  <div class="bg-white rounded-lg shadow">
+    <div class="px-4 py-3 border-b flex items-center justify-between">
+      <h2 class="font-semibold text-gray-800">Kampagnen ({{ campaigns|length }})</h2>
+      <span class="text-xs text-gray-400">{{ archive_count }} im Archiv</span>
+    </div>
+    {% if campaigns %}
+    <table class="w-full text-sm">
+      <thead><tr class="text-left text-xs text-gray-500 border-b bg-gray-50">
+        <th class="px-4 py-2">Kampagne</th>
+        <th class="py-2">Plattform</th>
+        <th class="py-2">Status</th>
+        <th class="py-2">Erstellt</th>
+      </tr></thead>
+      <tbody>
+      {% for c in campaigns %}
+      <tr class="border-b hover:bg-gray-50">
+        <td class="px-4 py-2">
+          <span class="font-medium">{{ c.topic or c.id }}</span>
+        </td>
+        <td class="py-2">
+          <span class="text-xs px-2 py-0.5 rounded
+            {{ 'bg-pink-100 text-pink-800' if 'instagram' in (c.platform or '') else
+               'bg-blue-100 text-blue-800' if 'linkedin' in (c.platform or '') else
+               'bg-gray-100 text-gray-600' }}">{{ c.platform or '?' }}</span>
+        </td>
+        <td class="py-2">
+          {% set st = c.status %}
+          <span class="text-xs px-2 py-0.5 rounded
+            {{ 'bg-green-100 text-green-800' if st == 'completed' else
+               'bg-yellow-100 text-yellow-800' if st in ('pending_review', 'generating', 'texts_generated') else
+               'bg-blue-100 text-blue-800' if st == 'scheduled' else
+               'bg-red-100 text-red-700' if st == 'failed' else
+               'bg-gray-100 text-gray-600' }}">{{ st }}</span>
+        </td>
+        <td class="py-2 text-xs text-gray-400">{{ c.created_at[:10] if c.created_at else '' }}</td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="px-4 py-8 text-sm text-gray-400 text-center">
+      Keine Kampagnen vorhanden.<br>
+      <code class="bg-gray-100 px-2 py-1 rounded mt-2 inline-block">venv/bin/python3 main.py --campaign</code>
+    </p>
+    {% endif %}
+  </div>
+
+</div>
+
+<script>
+async function archiveCampaigns() {
+  const r = await fetch('/api/archive-campaigns', {method: 'POST'});
+  const j = await r.json();
+  if (j.ok && j.count > 0) {
+    alert(j.count + ' Kampagne(n) archiviert');
+    location.reload();
+  } else {
+    alert('Keine Kampagnen zum Archivieren.');
+  }
+}
+</script>
+{% endblock %}

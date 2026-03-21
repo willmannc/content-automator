@@ -121,8 +121,140 @@ def _check_status():
 
 # ── Routes ───────────────────────────────────────────────────────
 
+def _load_campaigns():
+    """Laedt Kampagnen-Liste."""
+    try:
+        from social.campaign_manager import CampaignManager
+        return CampaignManager().list_campaigns()
+    except Exception:
+        return []
+
+
+def _load_queues():
+    """Laedt Queue-Daten."""
+    queues = {}
+    for q_name, key in [("instagram_queue", "instagram"), ("linkedin_queue", "linkedin"),
+                         ("instagram_story_queue", "stories")]:
+        q_path = BASE_DIR / f"{q_name}.yaml"
+        if q_path.exists():
+            with open(q_path, encoding="utf-8") as f:
+                data = yaml.safe_load(f)
+            if isinstance(data, list):
+                queues[key] = data
+            elif isinstance(data, dict) and "posts" in data:
+                queues[key] = data["posts"]
+            else:
+                queues[key] = []
+        else:
+            queues[key] = []
+    return queues
+
+
+def _load_trend_status():
+    """Laedt Trend-Research-Status."""
+    path = BASE_DIR / "output" / "trend_status.yaml"
+    if path.exists():
+        with open(path, encoding="utf-8") as f:
+            return yaml.safe_load(f) or {}
+    return {}
+
+
+def _load_trend_topics():
+    """Laedt aktuelle Trend-Themen aus dem Output."""
+    topics = []
+    output_dir = BASE_DIR / "output" / "trend_research"
+    if output_dir.exists():
+        for f in sorted(output_dir.glob("*.yaml"), reverse=True)[:20]:
+            try:
+                with open(f, encoding="utf-8") as fh:
+                    data = yaml.safe_load(fh)
+                if isinstance(data, dict):
+                    topics.append(data)
+                elif isinstance(data, list):
+                    topics.extend(data[:5])
+            except Exception:
+                pass
+    return topics[:20]
+
+
+def _count_archive():
+    """Zaehlt archivierte Kampagnen."""
+    d = BASE_DIR / "campaigns" / "_archiv"
+    return len(list(d.iterdir())) if d.exists() else 0
+
+
+# ── Routes ───────────────────────────────────────────────────────
+
 @app.route("/")
 def index():
+    campaigns = _load_campaigns()
+    queues = _load_queues()
+    nl_sources = _read_yaml(NEWSLETTER_YAML)
+    trend_status = _load_trend_status()
+    status = _check_status()
+    archive_count = _count_archive()
+
+    queue_ig = len(queues.get("instagram", []))
+    queue_li = len(queues.get("linkedin", []))
+    sources = (nl_sources or {}).get("sources", [])
+
+    return render_template("index.html",
+        active_page="index",
+        campaigns=campaigns,
+        archive_count=archive_count,
+        queue_total=queue_ig + queue_li,
+        queue_ig=queue_ig, queue_li=queue_li,
+        source_count=len(sources),
+        source_active=sum(1 for s in sources if s.get("enabled", True)),
+        trend_last=trend_status.get("last_run", ""),
+        status=status,
+    )
+
+
+@app.route("/social")
+def social_page():
+    campaigns = _load_campaigns()
+    queues = _load_queues()
+    return render_template("social.html",
+        active_page="social",
+        campaigns=campaigns,
+        queues=queues,
+        archive_count=_count_archive(),
+    )
+
+
+@app.route("/trends")
+def trends_page():
+    return render_template("trends.html",
+        active_page="trends",
+        trend_status=_load_trend_status(),
+        topics=_load_trend_topics(),
+    )
+
+
+@app.route("/website")
+def website_page():
+    nl_sources = _read_yaml(NEWSLETTER_YAML)
+    nl_status_path = BASE_DIR / "output" / "newsletter_status.yaml"
+    nl_status = {}
+    if nl_status_path.exists():
+        with open(nl_status_path, encoding="utf-8") as f:
+            nl_status = yaml.safe_load(f) or {}
+
+    # WordPress Drafts (falls WP konfiguriert)
+    drafts = []
+    # TODO: WP-Drafts laden wenn WP konfiguriert
+
+    return render_template("website.html",
+        active_page="website",
+        nl_sources=nl_sources,
+        nl_status=nl_status,
+        drafts=drafts,
+    )
+
+
+@app.route("/config")
+def config_page():
     env = _read_env()
     brand = _read_yaml(BRAND_YAML)
     social_brand = _read_yaml(SOCIAL_BRAND_YAML)
@@ -130,13 +262,13 @@ def index():
     newsletter = _read_yaml(NEWSLETTER_YAML)
     status = _check_status()
 
-    # Assets auflisten
     social_templates = _list_files(BASE_DIR / "brands" / "default" / "templates" / "layouts", "*.html")
     social_assets = _list_files(BASE_DIR / "brands" / "default" / "assets")
     linkedin_templates = _list_files(BASE_DIR / "brands" / "default_linkedin" / "templates" / "layouts", "*.html")
     linkedin_assets = _list_files(BASE_DIR / "brands" / "default_linkedin" / "assets")
 
-    return render_template("dashboard.html",
+    return render_template("config.html",
+        active_page="config",
         env=env, brand=brand, social_brand=social_brand,
         linkedin_brand=linkedin_brand, newsletter=newsletter,
         status=status,
@@ -318,6 +450,46 @@ def api_archive():
     mgr = CampaignManager()
     archived = mgr.archive_finished()
     return jsonify({"ok": True, "archived": archived, "count": len(archived)})
+
+
+@app.route("/api/newsletter/add-source", methods=["POST"])
+def add_newsletter_source():
+    """Fuegt eine neue Newsletter-Quelle hinzu."""
+    data = request.json or {}
+    name = data.get("name", "").strip()
+    src_type = data.get("type", "web")
+    url = data.get("url", "").strip()
+    sender = data.get("sender", "").strip()
+    category = data.get("category", "both")
+
+    if not name:
+        return jsonify({"ok": False, "message": "Name ist Pflicht"}), 400
+
+    newsletter = _read_yaml(NEWSLETTER_YAML)
+    sources = newsletter.get("sources", [])
+    if not isinstance(sources, list):
+        sources = []
+
+    # ID generieren
+    src_id = name.lower().replace(" ", "_").replace("-", "_")[:30]
+
+    new_source = {
+        "id": src_id,
+        "name": name,
+        "type": src_type,
+        "category": category,
+        "enabled": True,
+    }
+    if src_type == "web":
+        new_source["url"] = url
+    else:
+        new_source["sender"] = sender
+
+    sources.append(new_source)
+    newsletter["sources"] = sources
+    _write_yaml(NEWSLETTER_YAML, newsletter)
+
+    return jsonify({"ok": True, "message": f"Quelle '{name}' hinzugefuegt"})
 
 
 @app.route("/upload/asset/<brand_id>", methods=["POST"])

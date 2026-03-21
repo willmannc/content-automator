@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% set active_page = "trends" %}
+{% block title %}Trends{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+
+  <h1 class="text-xl font-bold">Trend-Research</h1>
+
+  <!-- Status-Karten -->
+  <div class="grid grid-cols-3 gap-4">
+    <div class="bg-white rounded-lg shadow p-4">
+      <p class="text-sm text-gray-500">Letzter Lauf</p>
+      <p class="text-lg font-bold">{{ trend_status.get('last_run', 'Noch nie')[:16] }}</p>
+    </div>
+    <div class="bg-white rounded-lg shadow p-4">
+      <p class="text-sm text-gray-500">Status</p>
+      <p class="text-lg font-bold
+        {{ 'text-green-600' if trend_status.get('status') == 'completed' else 'text-yellow-600' if trend_status.get('status') == 'running' else 'text-gray-600' }}">
+        {{ trend_status.get('status', 'Nicht gestartet') }}</p>
+    </div>
+    <div class="bg-white rounded-lg shadow p-4">
+      <p class="text-sm text-gray-500">Themen gefunden</p>
+      <p class="text-3xl font-bold text-purple-600">{{ trend_status.get('topics_found', 0) }}</p>
+    </div>
+  </div>
+
+  <!-- Aktuelle Themen -->
+  <div class="bg-white rounded-lg shadow">
+    <div class="px-4 py-3 border-b">
+      <h2 class="font-semibold text-gray-800">Aktuelle Trend-Themen</h2>
+    </div>
+    {% if topics %}
+    <div class="divide-y">
+      {% for topic in topics %}
+      <div class="px-4 py-3">
+        <div class="flex items-start justify-between">
+          <div>
+            <p class="font-medium text-sm">{{ topic.get('thema', topic.get('title', '?')) }}</p>
+            <p class="text-xs text-gray-500 mt-0.5">{{ topic.get('kernbotschaft', topic.get('description', ''))[:100] }}</p>
+          </div>
+          <div class="flex gap-1">
+            {% if topic.get('category') %}
+            <span class="text-xs px-2 py-0.5 rounded bg-purple-100 text-purple-700">{{ topic.category }}</span>
+            {% endif %}
+            {% if topic.get('status') %}
+            <span class="text-xs px-2 py-0.5 rounded
+              {{ 'bg-green-100 text-green-700' if topic.status == 'published' else
+                 'bg-yellow-100 text-yellow-700' if topic.status == 'draft' else
+                 'bg-gray-100 text-gray-600' }}">{{ topic.status }}</span>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p class="px-4 py-8 text-sm text-gray-400 text-center">
+      Noch keine Trends recherchiert.<br>
+      <code class="bg-gray-100 px-2 py-1 rounded mt-2 inline-block">venv/bin/python3 -m social.trend_researcher</code>
+    </p>
+    {% endif %}
+  </div>
+
+</div>
+{% endblock %}

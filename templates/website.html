@@ -1,0 +1,187 @@
+{% extends "base.html" %}
+{% set active_page = "website" %}
+{% block title %}Website{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+
+  <h1 class="text-xl font-bold">Website Content</h1>
+
+  <!-- Newsletter-Quellen -->
+  <div class="bg-white rounded-lg shadow">
+    <div class="px-4 py-3 border-b flex items-center justify-between">
+      <h2 class="font-semibold text-gray-800">Newsletter-Quellen</h2>
+      <button onclick="document.getElementById('add-source-modal').classList.remove('hidden')"
+              class="px-3 py-1.5 text-sm bg-slate-700 text-white rounded-lg hover:bg-slate-800">
+        + Quelle hinzufuegen
+      </button>
+    </div>
+    {% set sources = (nl_sources or {}).get('sources', []) %}
+    {% if sources %}
+    <table class="w-full text-sm">
+      <thead><tr class="text-left text-xs text-gray-500 border-b bg-gray-50">
+        <th class="px-4 py-2">Name</th>
+        <th class="py-2">Typ</th>
+        <th class="py-2">URL / Absender</th>
+        <th class="py-2">Kategorie</th>
+        <th class="py-2">Status</th>
+      </tr></thead>
+      <tbody>
+      {% for src in sources %}
+      <tr class="border-b hover:bg-gray-50">
+        <td class="px-4 py-2 font-medium">{{ src.name }}</td>
+        <td class="py-2">
+          <span class="text-xs px-2 py-0.5 rounded {{ 'bg-blue-100 text-blue-700' if src.type == 'web' else 'bg-purple-100 text-purple-700' }}">
+            {{ src.type }}</span>
+        </td>
+        <td class="py-2 text-xs font-mono text-gray-500 max-w-xs truncate">{{ src.get('url') or src.get('sender', '') }}</td>
+        <td class="py-2">
+          <span class="text-xs px-2 py-0.5 rounded
+            {{ 'bg-green-100 text-green-700' if src.category == 'privat' else
+               'bg-orange-100 text-orange-700' if src.category == 'gewerbe' else
+               'bg-gray-100 text-gray-600' }}">{{ src.get('category', 'both') }}</span>
+        </td>
+        <td class="py-2">
+          {% if src.get('enabled', True) %}
+          <span class="w-2 h-2 rounded-full bg-green-500 inline-block"></span>
+          {% else %}
+          <span class="w-2 h-2 rounded-full bg-gray-300 inline-block"></span>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="px-4 py-8 text-center">
+      <p class="text-sm text-gray-400">Keine Quellen konfiguriert.</p>
+      <p class="text-xs text-gray-400 mt-1">Fuege Newsletter-Webseiten oder Email-Absender als Quellen hinzu.</p>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Newsletter-Status -->
+  {% if nl_status %}
+  <div class="bg-white rounded-lg shadow">
+    <div class="px-4 py-3 border-b">
+      <h2 class="font-semibold text-gray-800">Gescrapte Artikel</h2>
+    </div>
+    <div class="px-4 py-3">
+      <div class="grid grid-cols-3 gap-4 text-sm">
+        <div>
+          <span class="text-xs text-gray-500">Privat</span>
+          <p class="font-bold text-lg">{{ nl_status.get('privat_count', 0) }}</p>
+        </div>
+        <div>
+          <span class="text-xs text-gray-500">Gewerbe</span>
+          <p class="font-bold text-lg">{{ nl_status.get('gewerbe_count', 0) }}</p>
+        </div>
+        <div>
+          <span class="text-xs text-gray-500">Letzter Scrape</span>
+          <p class="font-medium">{{ nl_status.get('last_scrape', 'Nie')[:16] }}</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- WordPress-Drafts -->
+  <div class="bg-white rounded-lg shadow">
+    <div class="px-4 py-3 border-b">
+      <h2 class="font-semibold text-gray-800">Letzte WordPress-Drafts</h2>
+    </div>
+    {% if drafts %}
+    <div class="divide-y">
+      {% for d in drafts[:10] %}
+      <div class="px-4 py-3 flex items-center justify-between">
+        <div>
+          <p class="text-sm font-medium">{{ d.get('title', '?') }}</p>
+          <p class="text-xs text-gray-400">{{ d.get('type', 'post') }} · {{ d.get('date', '')[:10] }}</p>
+        </div>
+        {% if d.get('wp_url') %}
+        <a href="{{ d.wp_url }}" target="_blank" class="text-xs text-blue-600 hover:underline">Ansehen →</a>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p class="px-4 py-6 text-sm text-gray-400 text-center">Keine Drafts vorhanden.</p>
+    {% endif %}
+  </div>
+
+</div>
+
+<!-- Modal: Quelle hinzufuegen -->
+<div id="add-source-modal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+  <div class="bg-white rounded-xl shadow-xl p-6 w-full max-w-md">
+    <h3 class="text-lg font-semibold mb-4">Newsletter-Quelle hinzufuegen</h3>
+    <div class="space-y-3">
+      <div>
+        <label class="block text-sm font-medium text-gray-600 mb-1">Name</label>
+        <input type="text" id="src-name" placeholder="z.B. VEMA Privatarchiv" class="w-full border rounded px-3 py-2 text-sm">
+      </div>
+      <div>
+        <label class="block text-sm font-medium text-gray-600 mb-1">Typ</label>
+        <select id="src-type" class="w-full border rounded px-3 py-2 text-sm" onchange="toggleSourceFields()">
+          <option value="web">Webseite</option>
+          <option value="email">Email-Newsletter</option>
+        </select>
+      </div>
+      <div id="src-url-field">
+        <label class="block text-sm font-medium text-gray-600 mb-1">URL</label>
+        <input type="text" id="src-url" placeholder="https://..." class="w-full border rounded px-3 py-2 text-sm">
+      </div>
+      <div id="src-sender-field" class="hidden">
+        <label class="block text-sm font-medium text-gray-600 mb-1">Absender-Email</label>
+        <input type="text" id="src-sender" placeholder="newsletter@example.com" class="w-full border rounded px-3 py-2 text-sm">
+      </div>
+      <div>
+        <label class="block text-sm font-medium text-gray-600 mb-1">Kategorie</label>
+        <select id="src-category" class="w-full border rounded px-3 py-2 text-sm">
+          <option value="privat">Privat</option>
+          <option value="gewerbe">Gewerbe</option>
+          <option value="both">Beides</option>
+        </select>
+      </div>
+    </div>
+    <div class="flex justify-end gap-2 mt-4">
+      <button onclick="document.getElementById('add-source-modal').classList.add('hidden')"
+              class="px-4 py-2 text-sm border rounded-lg hover:bg-gray-50">Abbrechen</button>
+      <button onclick="addSource()"
+              class="px-4 py-2 text-sm bg-slate-700 text-white rounded-lg hover:bg-slate-800">Hinzufuegen</button>
+    </div>
+  </div>
+</div>
+
+<script>
+function toggleSourceFields() {
+  const type = document.getElementById('src-type').value;
+  document.getElementById('src-url-field').classList.toggle('hidden', type === 'email');
+  document.getElementById('src-sender-field').classList.toggle('hidden', type === 'web');
+}
+
+async function addSource() {
+  const name = document.getElementById('src-name').value;
+  const type = document.getElementById('src-type').value;
+  const url = document.getElementById('src-url').value;
+  const sender = document.getElementById('src-sender').value;
+  const category = document.getElementById('src-category').value;
+
+  if (!name) { alert('Name ist Pflicht'); return; }
+  if (type === 'web' && !url) { alert('URL ist Pflicht'); return; }
+  if (type === 'email' && !sender) { alert('Absender ist Pflicht'); return; }
+
+  const r = await fetch('/api/newsletter/add-source', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({name, type, url, sender, category}),
+  });
+  const j = await r.json();
+  if (j.ok) {
+    location.reload();
+  } else {
+    alert(j.message || 'Fehler');
+  }
+}
+</script>
+{% endblock %}
