@@ -5,12 +5,12 @@
 <link rel="stylesheet" href="file://{{ styles_path }}/base.css">
 <style>
     @font-face {
-        font-family: 'Montserrat';
+        font-family: var(--font-main);
         src: url('file://{{ fonts_path }}/Montserrat-Bold.ttf') format('truetype');
         font-weight: 700;
     }
     @font-face {
-        font-family: 'Montserrat';
+        font-family: var(--font-main);
         src: url('file://{{ fonts_path }}/Montserrat-Regular.ttf') format('truetype');
         font-weight: 400;
     }
@@ -28,7 +28,7 @@
     }
 
     .headline {
-        font-family: 'Montserrat', sans-serif;
+        font-family: var(--font-main);
         font-weight: 400;
         font-size: 30px;
         color: {{ text_color | default('#ffffff') }};
@@ -52,7 +52,7 @@
     }
 
     .stat-number {
-        font-family: 'Montserrat', sans-serif;
+        font-family: var(--font-main);
         font-weight: 700;
         font-size: 80px;
         color: {{ accent_color | default('#C4953A') }};
@@ -61,7 +61,7 @@
     }
 
     .stat-label {
-        font-family: 'Montserrat', sans-serif;
+        font-family: var(--font-main);
         font-weight: 700;
         font-size: 32px;
         color: {{ text_color | default('#ffffff') }};
@@ -69,7 +69,7 @@
     }
 
     .body-text {
-        font-family: 'Montserrat', sans-serif;
+        font-family: var(--font-main);
         font-weight: 400;
         font-size: 28px;
         line-height: 1.5;
@@ -81,7 +81,7 @@
     .highlight-box {
         background-color: {{ accent_color | default('#C4953A') }};
         color: {{ accent_text | default('#1B2A4A') }};
-        font-family: 'Montserrat', sans-serif;
+        font-family: var(--font-main);
         font-weight: 700;
         font-size: 26px;
         line-height: 1.3;

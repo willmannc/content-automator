@@ -5,12 +5,12 @@
 <link rel="stylesheet" href="file://{{ styles_path }}/base.css">
 <style>
     @font-face {
-        font-family: 'Montserrat';
+        font-family: var(--font-main);
         src: url('file://{{ fonts_path }}/Montserrat-Bold.ttf') format('truetype');
         font-weight: 700;
     }
     @font-face {
-        font-family: 'Montserrat';
+        font-family: var(--font-main);
         src: url('file://{{ fonts_path }}/Montserrat-Regular.ttf') format('truetype');
         font-weight: 400;
     }
@@ -35,7 +35,7 @@
     }
 
     .header-line {
-        font-family: 'Montserrat', sans-serif;
+        font-family: var(--font-main);
         font-weight: 700;
         text-align: center;
         line-height: 1.15;
@@ -54,7 +54,7 @@
     }
 
     .intro-text {
-        font-family: 'Montserrat', sans-serif;
+        font-family: var(--font-main);
         font-weight: 400;
         font-size: 30px;
         line-height: 1.4;
@@ -84,7 +84,7 @@
     }
 
     .bullet-title {
-        font-family: 'Montserrat', sans-serif;
+        font-family: var(--font-main);
         font-weight: 700;
         font-size: 34px;
         color: {{ text_color | default('#2D2D2D') }};
@@ -93,7 +93,7 @@
     }
 
     .bullet-desc {
-        font-family: 'Montserrat', sans-serif;
+        font-family: var(--font-main);
         font-weight: 400;
         font-size: 26px;
         color: {{ text_color | default('#2D2D2D') }};

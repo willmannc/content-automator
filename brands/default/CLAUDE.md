@@ -1,9 +1,9 @@
 # Social Media - Design-Regeln (Instagram / TikTok)
 
 ## Farben
-- Dunkelblau: #1a5fa6 (Hauptfarbe, Vertrauen)
-- Hellblau: #d4eaf7 (Hintergrund, Leichtigkeit)
-- Orange: #f0901e (Akzente, CTAs, Stencil-Headlines)
+- Dunkelblau: aus brand.yaml > colors > primary
+- Hellblau: aus brand.yaml > colors > secondary
+- Orange: aus brand.yaml > colors > accent
 - Weiß: #ffffff
 - Textfarbe dunkel: #1a3d6e
 

@@ -4,16 +4,16 @@
 <meta charset="UTF-8">
 <style>
     @font-face {
-        font-family: 'BlackOpsOne';
+        font-family: var(--font-headline);
         src: url('file://{{ fonts_path }}/BlackOpsOne-Regular.ttf') format('truetype');
     }
     @font-face {
-        font-family: 'Montserrat';
+        font-family: var(--font-body);
         src: url('file://{{ fonts_path }}/Montserrat-Bold.ttf') format('truetype');
         font-weight: 700;
     }
     @font-face {
-        font-family: 'Montserrat';
+        font-family: var(--font-body);
         src: url('file://{{ fonts_path }}/Montserrat-Regular.ttf') format('truetype');
         font-weight: 400;
     }
@@ -67,7 +67,7 @@
     .badge {
         background-color: {{ accent_color | default('#f0901e') }};
         color: #ffffff;
-        font-family: 'Montserrat', sans-serif;
+        font-family: var(--font-body);
         font-weight: 700;
         font-size: 30px;
         padding: 14px 32px;
@@ -88,7 +88,7 @@
     }
 
     .headline-stencil {
-        font-family: 'BlackOpsOne', Impact, sans-serif;
+        font-family: var(--font-headline);
         font-size: 110px;
         color: {{ accent_color | default('#f0901e') }};
         text-transform: uppercase;
@@ -97,7 +97,7 @@
     }
 
     .headline-normal {
-        font-family: 'Montserrat', sans-serif;
+        font-family: var(--font-body);
         font-weight: 700;
         font-size: 62px;
         line-height: 1.15;
@@ -106,7 +106,7 @@
 
     /* Teaser-Text */
     .teaser-text {
-        font-family: 'Montserrat', sans-serif;
+        font-family: var(--font-body);
         font-weight: 400;
         font-size: 44px;
         line-height: 1.35;
@@ -144,7 +144,7 @@
     }
 
     .cta-text {
-        font-family: 'Montserrat', sans-serif;
+        font-family: var(--font-body);
         font-weight: 700;
         font-size: 36px;
         letter-spacing: 0.04em;
@@ -157,7 +157,7 @@
         left: 0;
         right: 0;
         text-align: center;
-        font-family: 'Montserrat', sans-serif;
+        font-family: var(--font-body);
         font-weight: 400;
         font-size: 24px;
         opacity: 0.5;

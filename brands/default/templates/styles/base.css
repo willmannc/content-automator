@@ -1,38 +1,28 @@
 /* === Default Brand Base Styles === */
+/* Farben und Fonts werden aus brands/default/brand.yaml geladen.
+   Passe die Werte dort an oder im Config-Dashboard (localhost:8080).
+   Die @font-face-Deklarationen werden vom image_generator dynamisch
+   aus der brand.yaml (fonts.headline / fonts.body) erzeugt. */
 
-@font-face {
-    font-family: 'BlackOpsOne';
-    src: url('fonts/BlackOpsOne-Regular.ttf') format('truetype');
-    font-weight: normal;
-    font-style: normal;
-}
-
-@font-face {
-    font-family: 'Montserrat';
-    src: url('fonts/Montserrat-Bold.ttf') format('truetype');
-    font-weight: 700;
-    font-style: normal;
-}
-
-@font-face {
-    font-family: 'Montserrat';
-    src: url('fonts/Montserrat-Regular.ttf') format('truetype');
-    font-weight: 400;
-    font-style: normal;
-}
-
-/* === CSS Variables === */
+/* === CSS Variables (aus brand.yaml) === */
 :root {
-    --brand-blue-dark: #1a5fa6;
-    --brand-blue-light: #d4eaf7;
-    --brand-blue-mid: #6fa8d6;
-    --brand-orange: #f0901e;
+    /* Farben — anpassen in brand.yaml > colors */
+    --brand-primary: var(--brand-color-primary, #2962a8);
+    --brand-secondary: var(--brand-color-secondary, #d4eaf7);
+    --brand-accent: var(--brand-color-accent, #e8a830);
     --brand-white: #ffffff;
-    --brand-text-dark: #1a3d6e;
+    --brand-text-dark: var(--brand-color-text-dark, #1a3d6e);
     --brand-text-gray: #4a5568;
 
-    --font-headline: 'BlackOpsOne', 'Impact', sans-serif;
-    --font-body: 'Montserrat', 'Helvetica Neue', Arial, sans-serif;
+    /* Legacy-Aliase (fuer Template-Kompatibilitaet) */
+    --brand-blue-dark: var(--brand-primary);
+    --brand-blue-light: var(--brand-secondary);
+    --brand-blue-mid: var(--brand-secondary);
+    --brand-orange: var(--brand-accent);
+
+    /* Fonts — anpassen in brand.yaml > fonts */
+    --font-headline: var(--brand-font-headline, 'Impact', sans-serif);
+    --font-body: var(--brand-font-body, 'Helvetica Neue', Arial, sans-serif);
 }
 
 /* === Reset === */

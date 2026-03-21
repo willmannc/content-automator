@@ -5,12 +5,12 @@
 <link rel="stylesheet" href="file://{{ styles_path }}/base.css">
 <style>
     @font-face {
-        font-family: 'Montserrat';
+        font-family: var(--font-main);
         src: url('file://{{ fonts_path }}/Montserrat-Bold.ttf') format('truetype');
         font-weight: 700;
     }
     @font-face {
-        font-family: 'Montserrat';
+        font-family: var(--font-main);
         src: url('file://{{ fonts_path }}/Montserrat-Regular.ttf') format('truetype');
         font-weight: 400;
     }
@@ -37,7 +37,7 @@
     }
 
     .headline {
-        font-family: 'Montserrat', sans-serif;
+        font-family: var(--font-main);
         font-weight: 700;
         font-size: 48px;
         line-height: 1.15;
@@ -50,7 +50,7 @@
     }
 
     .body-text {
-        font-family: 'Montserrat', sans-serif;
+        font-family: var(--font-main);
         font-weight: 700;
         font-size: 28px;
         line-height: 1.3;
@@ -75,7 +75,7 @@
     }
 
     .bullet-dash {
-        font-family: 'Montserrat', sans-serif;
+        font-family: var(--font-main);
         font-weight: 400;
         font-size: 26px;
         color: {{ accent_color | default('#C4953A') }};
@@ -83,7 +83,7 @@
     }
 
     .bullet-text {
-        font-family: 'Montserrat', sans-serif;
+        font-family: var(--font-main);
         font-weight: 400;
         font-size: 26px;
         line-height: 1.35;
@@ -97,7 +97,7 @@
         align-self: flex-start;
         background-color: {{ button_bg | default('#1B2A4A') }};
         color: {{ button_text | default('#ffffff') }};
-        font-family: 'Montserrat', sans-serif;
+        font-family: var(--font-main);
         font-weight: 700;
         font-size: 30px;
         padding: 22px 44px;

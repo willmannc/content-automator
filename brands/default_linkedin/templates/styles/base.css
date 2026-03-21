@@ -1,30 +1,21 @@
 /* === LinkedIn Brand Base Styles === */
+/* Farben und Fonts werden aus brands/default_linkedin/brand.yaml geladen.
+   Passe die Werte dort an oder im Config-Dashboard (localhost:8080).
+   Die @font-face-Deklarationen werden vom image_generator dynamisch erzeugt. */
 
-@font-face {
-    font-family: 'Montserrat';
-    src: url('fonts/Montserrat-Bold.ttf') format('truetype');
-    font-weight: 700;
-    font-style: normal;
-}
-
-@font-face {
-    font-family: 'Montserrat';
-    src: url('fonts/Montserrat-Regular.ttf') format('truetype');
-    font-weight: 400;
-    font-style: normal;
-}
-
-/* === CSS Variables === */
+/* === CSS Variables (aus brand.yaml) === */
 :root {
-    --brand-navy: #1B2A4A;
-    --brand-cream: #F5F3EF;
-    --brand-gold: #C4953A;
-    --brand-gold-light: #D4A94A;
+    /* Farben — anpassen in brand.yaml > colors */
+    --brand-navy: var(--brand-color-primary, #1B2A4A);
+    --brand-cream: var(--brand-color-secondary, #F5F3EF);
+    --brand-gold: var(--brand-color-accent, #C4953A);
+    --brand-gold-light: var(--brand-color-accent-light, #D4A94A);
     --brand-white: #FFFFFF;
-    --brand-text-dark: #2D2D2D;
+    --brand-text-dark: var(--brand-color-text-dark, #2D2D2D);
     --brand-text-muted: #5A6577;
 
-    --font-main: 'Montserrat', 'Helvetica Neue', Arial, sans-serif;
+    /* Fonts — anpassen in brand.yaml > fonts */
+    --font-main: var(--brand-font-body, 'Helvetica Neue', Arial, sans-serif);
 }
 
 /* === Reset === */
