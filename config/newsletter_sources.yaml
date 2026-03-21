@@ -1,26 +1,21 @@
-sources:
-  - id: vema_privat
-    name: "VEMA Privatarchiv"
-    type: web
-    url: ""  # z.B. "https://landingpage.vema-eg.de/DEINNAME/newsletter/privatarchiv"
-    category: privat
-    enabled: true
-  - id: vema_gewerbe
-    name: "VEMA Gewerbearchiv"
-    type: web
-    url: ""  # z.B. "https://landingpage.vema-eg.de/DEINNAME/newsletter/gewerbearchiv"
-    category: gewerbe
-    enabled: true
-  - id: vema_panorama
-    name: "VEMA Panorama"
-    type: web
-    url: ""  # z.B. "https://landingpage.vema-eg.de/DEINNAME/newsletter/panorama"
-    category: both
-    enabled: true
-  - id: dvb_email
-    name: "DVB - Digitales Vermittlerbuero"
-    type: email
-    sender: "keine-antwort-an-christian-willmann@mailings.digitales-vermittlerbuero.de"
-    category: both
-    note: "Erkennung privat/gewerbe anhand URL (vorsorge_aktuell/mittelstand_aktuell)"
-    enabled: true
+# Newsletter-Quellen fuer den Content Automator.
+# Quellen koennen im Dashboard (localhost:8080) oder hier konfiguriert werden.
+#
+# Beispiel-Eintraege (auskommentiert):
+#
+# sources:
+#   - id: meine_webquelle
+#     name: "Newsletter-Archiv"
+#     type: web
+#     url: "https://example.com/newsletter/archiv"
+#     category: privat          # privat, gewerbe oder both
+#     enabled: true
+#
+#   - id: meine_emailquelle
+#     name: "Email-Newsletter"
+#     type: email
+#     sender: "newsletter@example.com"
+#     category: both
+#     enabled: true
+
+sources: []
