@@ -21,28 +21,14 @@ import yaml
 import config
 from social import topic_history
 
-# ── Website-Repo einbinden ────────────────────────────────────────────────
+# ── Website-Libs (lib/) sind im selben Repo ──────────────────────────────
 
-WEBSITE_PATH = config.WEBSITE_PROJECT_PATH or os.path.join(
-    os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
-    "website repo (jetzt integriert)",
-)
-
-if os.path.isdir(WEBSITE_PATH):
-    sys.path.insert(0, WEBSITE_PATH)
-else:
-    print(f"WARNUNG: Website-Repo nicht gefunden: {WEBSITE_PATH}")
-    print("  Artikel-Publishing deaktiviert. WEBSITE_PROJECT_PATH in .env setzen.")
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
 def _init_website_clients():
-    """Initialisiert WordPress-Clients aus dem Website-Repo."""
-    config_path = os.path.join(WEBSITE_PATH, "config.env")
-    if not os.path.exists(config_path):
-        raise FileNotFoundError(
-            f"Website config.env nicht gefunden: {config_path}\n"
-            f"Bitte WEBSITE_PROJECT_PATH in .env setzen."
-        )
+    """Initialisiert WordPress-Clients aus lib/."""
+    pass  # lib/ ist direkt importierbar
 
     from lib.wp_client import WPClient
     from lib.yoast_seo import YoastSEO, build_seo_title_cascade
