@@ -13,6 +13,9 @@ from datetime import datetime
 import anthropic
 import yaml
 
+from config import (BUSINESS_OWNER_NAME, BUSINESS_COMPANY_TITLE,
+                     BUSINESS_CITY, BUSINESS_REGION, BUSINESS_LOCATION)
+
 import config
 from social import topic_history
 
@@ -44,7 +47,6 @@ class TrendIdeator:
         today = datetime.now().strftime("%d. %B %Y")
         year = datetime.now().year
 
-        from config import BUSINESS_OWNER_NAME, BUSINESS_COMPANY_TITLE, BUSINESS_LOCATION
         prompt = f"""Du bist der Content-Stratege fuer {BUSINESS_OWNER_NAME}, {BUSINESS_COMPANY_TITLE}
 in {BUSINESS_LOCATION}. Du planst woechentlichen Content fuer
 Website-Artikel und Social-Media-Posts.
