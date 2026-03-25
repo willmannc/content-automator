@@ -1,0 +1,135 @@
+{# Trend-Research-Pipeline Status-Banner #}
+
+{% if trend.status == 'ideas_ready' %}
+<!-- Trend-Ideen bereit zur Review -->
+<div class="bg-purple-50 border border-purple-200 rounded-lg p-4 mb-4">
+  <div class="flex items-start justify-between">
+    <div class="flex items-start space-x-3">
+      <div class="mt-0.5">
+        <span class="relative flex h-3 w-3">
+          <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-purple-400 opacity-75"></span>
+          <span class="relative inline-flex rounded-full h-3 w-3 bg-purple-500"></span>
+        </span>
+      </div>
+      <div>
+        <h3 class="text-sm font-semibold text-purple-900">
+          {{ trend.ideas_count }} Trend-Ideen bereit zur Review
+        </h3>
+        <p class="text-xs text-purple-700 mt-0.5">
+          Woche {{ trend.week }}
+          {% if trend.trend_date %}&middot; Recherche vom {{ trend.trend_date }}{% endif %}
+        </p>
+      </div>
+    </div>
+    <a href="/trends"
+       class="px-3 py-1.5 text-sm bg-purple-600 text-white rounded-lg hover:bg-purple-700 font-medium whitespace-nowrap">
+      Review &rarr;
+    </a>
+  </div>
+</div>
+{% endif %}
+
+{% if trend.status == 'reviewed' %}
+<!-- Ideen reviewed, Artikel koennen erstellt werden -->
+<div class="bg-teal-50 border border-teal-200 rounded-lg p-4 mb-4">
+  <div class="flex items-start justify-between">
+    <div class="flex items-start space-x-3">
+      <span class="text-teal-500 mt-0.5">
+        <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>
+      </span>
+      <div>
+        <h3 class="text-sm font-semibold text-teal-900">
+          {{ trend.ideas_approved }} Trend-Ideen genehmigt
+        </h3>
+        <p class="text-xs text-teal-700 mt-0.5">Fachartikel koennen jetzt erstellt werden.</p>
+      </div>
+    </div>
+    <a href="/trends"
+       class="px-3 py-1.5 text-sm bg-teal-600 text-white rounded-lg hover:bg-teal-700 font-medium whitespace-nowrap">
+      Artikel erstellen &rarr;
+    </a>
+  </div>
+</div>
+{% endif %}
+
+{% if trend.status == 'researching' or trend.status == 'ideating' %}
+<!-- Recherche/Ideenfindung laeuft -->
+<div class="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-4">
+  <div class="flex items-center space-x-3">
+    <svg class="animate-spin h-5 w-5 text-blue-600" fill="none" viewBox="0 0 24 24">
+      <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+      <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+    </svg>
+    <div>
+      <h3 class="text-sm font-semibold text-blue-900">
+        {% if trend.status == 'researching' %}Trend-Recherche laeuft...{% else %}Ideen werden generiert...{% endif %}
+      </h3>
+      <p class="text-xs text-blue-700 mt-0.5">Google Trends, Reddit und aktuelle News werden analysiert</p>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+{% if trend.status == 'creating_articles' %}
+<!-- Artikel werden erstellt -->
+<div class="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-4">
+  <div class="flex items-center space-x-3">
+    <svg class="animate-spin h-5 w-5 text-blue-600" fill="none" viewBox="0 0 24 24">
+      <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+      <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+    </svg>
+    <div>
+      <h3 class="text-sm font-semibold text-blue-900">Trend-Artikel werden erstellt...</h3>
+      <p class="text-xs text-blue-700 mt-0.5">Fachartikel, WordPress-Drafts und Bilder werden generiert</p>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+{% if trend.status == 'articles_created' %}
+<!-- Artikel erstellt, SM-Posts generierbar -->
+<div class="bg-teal-50 border border-teal-200 rounded-lg p-4 mb-4">
+  <div class="flex items-start justify-between">
+    <div class="flex items-start space-x-3">
+      <span class="text-teal-500 mt-0.5">
+        <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>
+      </span>
+      <div>
+        <h3 class="text-sm font-semibold text-teal-900">{{ trend.articles_created | length }} Trend-Artikel als WordPress-Draft erstellt</h3>
+        <p class="text-xs text-teal-700 mt-0.5">Social-Media-Posts koennen generiert werden.</p>
+      </div>
+    </div>
+    <a href="/trends"
+       class="px-3 py-1.5 text-sm bg-teal-600 text-white rounded-lg hover:bg-teal-700 font-medium whitespace-nowrap">
+      Social-Media-Posts generieren &rarr;
+    </a>
+  </div>
+</div>
+{% endif %}
+
+{% if trend.status in ('research_failed', 'ideation_failed', 'articles_failed') %}
+<!-- Fehler -->
+<div class="bg-red-50 border border-red-200 rounded-lg p-4 mb-4">
+  <div class="flex items-start justify-between">
+    <div class="flex items-start space-x-3">
+      <span class="text-red-500 mt-0.5">
+        <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"/></svg>
+      </span>
+      <div>
+        <h3 class="text-sm font-semibold text-red-900">
+          {% if trend.status == 'research_failed' %}Trend-Recherche fehlgeschlagen
+          {% elif trend.status == 'ideation_failed' %}Ideenfindung fehlgeschlagen
+          {% else %}Artikel-Erstellung fehlgeschlagen{% endif %}
+        </h3>
+        {% if trend.error_message %}
+        <p class="text-xs text-red-700 mt-0.5">{{ trend.error_message[:200] }}</p>
+        {% endif %}
+      </div>
+    </div>
+    <button onclick="startTrendPipeline()"
+            class="px-3 py-1.5 text-sm bg-red-600 text-white rounded-lg hover:bg-red-700 font-medium whitespace-nowrap">
+      Erneut versuchen
+    </button>
+  </div>
+</div>
+{% endif %}

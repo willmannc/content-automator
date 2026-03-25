@@ -1,0 +1,358 @@
+{# Newsletter-Quellen-Verwaltung #}
+
+<div class="bg-white rounded-lg shadow p-5">
+  <div class="flex items-center justify-between mb-4">
+    <h2 class="text-lg font-semibold text-gray-800">Newsletter-Quellen</h2>
+    <div class="flex items-center gap-3">
+      {% if summary.last_run %}
+      <span class="text-xs text-gray-400">Letzter Lauf: {{ summary.last_run | timeago }}</span>
+      {% endif %}
+      <button onclick="openAddSourceModal()"
+              class="px-3 py-1.5 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-medium">
+        + Quelle hinzufuegen
+      </button>
+    </div>
+  </div>
+
+  {% if summary.sources %}
+  <div class="overflow-x-auto">
+    <table class="min-w-full text-sm">
+      <thead>
+        <tr class="border-b border-gray-200 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+          <th class="py-2 pr-4">Quelle</th>
+          <th class="py-2 pr-4">Typ</th>
+          <th class="py-2 pr-4">Kategorie</th>
+          <th class="py-2 pr-4">Letzte Edition</th>
+          <th class="py-2 pr-4">Letzte Aktivitaet</th>
+          <th class="py-2 pr-4">Artikel</th>
+          <th class="py-2">Status</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-gray-100">
+        {% for src in summary.sources %}
+        <tr class="hover:bg-gray-50">
+          <td class="py-2.5 pr-4">
+            <div class="font-medium text-gray-900">{{ src.name }}</div>
+            {% if src.url %}
+            <div class="text-xs text-gray-400 truncate max-w-xs" title="{{ src.url }}">{{ src.url }}</div>
+            {% elif src.sender %}
+            <div class="text-xs text-gray-400 truncate max-w-xs" title="{{ src.sender }}">{{ src.sender }}</div>
+            {% endif %}
+          </td>
+          <td class="py-2.5 pr-4">
+            {% if src.type == 'web' %}
+            <span class="px-2 py-0.5 rounded-full text-xs bg-sky-100 text-sky-700">Web</span>
+            {% elif src.type == 'email' %}
+            <span class="px-2 py-0.5 rounded-full text-xs bg-amber-100 text-amber-700">Email</span>
+            {% endif %}
+          </td>
+          <td class="py-2.5 pr-4">
+            {% if src.category == 'privat' %}
+            <span class="px-2 py-0.5 rounded-full text-xs bg-green-100 text-green-700">Privat</span>
+            {% elif src.category == 'gewerbe' %}
+            <span class="px-2 py-0.5 rounded-full text-xs bg-purple-100 text-purple-700">Gewerbe</span>
+            {% elif src.category == 'both' %}
+            <span class="px-2 py-0.5 rounded-full text-xs bg-gray-100 text-gray-700">Beides</span>
+            {% endif %}
+          </td>
+          <td class="py-2.5 pr-4 text-gray-600 text-xs">
+            {{ src.last_edition or '-' }}
+          </td>
+          <td class="py-2.5 pr-4 text-gray-500 text-xs">
+            {{ src.last_activity | timeago if src.last_activity else '-' }}
+          </td>
+          <td class="py-2.5 pr-4 text-gray-700 font-mono text-xs">
+            {{ src.article_count }}
+          </td>
+          <td class="py-2.5">
+            {% if src.enabled %}
+            <span class="inline-flex items-center gap-1 text-xs text-green-600">
+              <span class="w-2 h-2 rounded-full bg-green-500"></span>
+              Aktiv
+            </span>
+            {% else %}
+            <span class="inline-flex items-center gap-1 text-xs text-gray-400">
+              <span class="w-2 h-2 rounded-full bg-gray-300"></span>
+              Inaktiv
+            </span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="mt-3 text-xs text-gray-400">
+    {{ summary.source_count }} Quelle{{ 'n' if summary.source_count != 1 else '' }} &middot;
+    {{ summary.total_articles }} Artikel gesamt
+  </div>
+  {% else %}
+  <p class="text-gray-400 text-sm py-4 text-center">Keine Newsletter-Quellen konfiguriert.</p>
+  {% endif %}
+</div>
+
+<!-- Modal: Neue Quelle hinzufuegen -->
+<div id="addSourceModal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center">
+  <div class="bg-white rounded-lg shadow-xl w-full max-w-lg mx-4 max-h-[90vh] overflow-y-auto">
+    <div class="p-5">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-bold text-gray-800">Neue Newsletter-Quelle</h3>
+        <button onclick="closeAddSourceModal()" class="text-gray-400 hover:text-gray-600">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Typ-Auswahl -->
+      <div class="mb-4">
+        <label class="block text-sm font-medium text-gray-700 mb-1">Typ</label>
+        <div class="flex gap-2">
+          <button onclick="setSourceType('web')" id="srcTypeWeb"
+                  class="px-4 py-2 text-sm rounded-lg border-2 border-blue-500 bg-blue-50 text-blue-700 font-medium">
+            Web-Scraping
+          </button>
+          <button onclick="setSourceType('email')" id="srcTypeEmail"
+                  class="px-4 py-2 text-sm rounded-lg border-2 border-gray-200 text-gray-600 hover:border-gray-300">
+            Email (IMAP)
+          </button>
+        </div>
+      </div>
+
+      <!-- Name -->
+      <div class="mb-4">
+        <label class="block text-sm font-medium text-gray-700 mb-1">Name *</label>
+        <input type="text" id="srcName" placeholder="z.B. VEMA Sondernewsletter"
+               class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-300 focus:border-blue-400">
+      </div>
+
+      <!-- URL (Web) -->
+      <div id="srcUrlGroup" class="mb-4">
+        <label class="block text-sm font-medium text-gray-700 mb-1">URL *</label>
+        <input type="url" id="srcUrl" placeholder="https://..."
+               class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-300 focus:border-blue-400">
+      </div>
+
+      <!-- Sender (Email) -->
+      <div id="srcSenderGroup" class="mb-4 hidden">
+        <label class="block text-sm font-medium text-gray-700 mb-1">Absender-Adresse *</label>
+        <input type="email" id="srcSender" placeholder="newsletter@example.com"
+               class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-300 focus:border-blue-400">
+      </div>
+
+      <!-- Kategorie -->
+      <div class="mb-4">
+        <label class="block text-sm font-medium text-gray-700 mb-1">Kategorie</label>
+        <select id="srcCategory"
+                class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-300 focus:border-blue-400">
+          <option value="privat">Privat</option>
+          <option value="gewerbe">Gewerbe</option>
+          <option value="both" selected>Beides</option>
+        </select>
+      </div>
+
+      <!-- Notiz -->
+      <div class="mb-4">
+        <label class="block text-sm font-medium text-gray-700 mb-1">Notiz (optional)</label>
+        <input type="text" id="srcNote" placeholder="z.B. Erkennungslogik, Besonderheiten..."
+               class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-300 focus:border-blue-400">
+      </div>
+
+      <!-- Scan-Button + Ergebnis -->
+      <div class="mb-4">
+        <button onclick="scanSource()" id="srcScanBtn"
+                class="px-4 py-2 text-sm bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 border border-gray-300">
+          Quelle scannen (Vorschau)
+        </button>
+        <div id="srcScanLoading" class="hidden mt-2">
+          <div class="flex items-center text-sm text-blue-600">
+            <svg class="animate-spin h-4 w-4 mr-2" viewBox="0 0 24 24">
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" fill="none"/>
+              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
+            </svg>
+            Quelle wird gescannt...
+          </div>
+        </div>
+        <div id="srcScanResult" class="hidden mt-2"></div>
+      </div>
+
+      <!-- Status-Meldung -->
+      <div id="srcStatus" class="mb-4 text-sm"></div>
+
+      <!-- Buttons -->
+      <div class="flex justify-end gap-2">
+        <button onclick="closeAddSourceModal()"
+                class="px-4 py-2 text-sm text-gray-600 bg-gray-100 rounded-lg hover:bg-gray-200">
+          Abbrechen
+        </button>
+        <button onclick="saveSource()" id="srcSaveBtn"
+                class="px-4 py-2 text-sm text-white bg-blue-600 rounded-lg hover:bg-blue-700 font-medium">
+          Speichern
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+let _srcType = 'web';
+
+function openAddSourceModal() {
+  document.getElementById('addSourceModal').classList.remove('hidden');
+  setSourceType('web');
+  document.getElementById('srcName').value = '';
+  document.getElementById('srcUrl').value = '';
+  document.getElementById('srcSender').value = '';
+  document.getElementById('srcCategory').value = 'both';
+  document.getElementById('srcNote').value = '';
+  document.getElementById('srcScanResult').classList.add('hidden');
+  document.getElementById('srcScanResult').innerHTML = '';
+  document.getElementById('srcStatus').innerHTML = '';
+}
+
+function closeAddSourceModal() {
+  document.getElementById('addSourceModal').classList.add('hidden');
+}
+
+function setSourceType(type) {
+  _srcType = type;
+  const webBtn = document.getElementById('srcTypeWeb');
+  const emailBtn = document.getElementById('srcTypeEmail');
+  const urlGroup = document.getElementById('srcUrlGroup');
+  const senderGroup = document.getElementById('srcSenderGroup');
+
+  if (type === 'web') {
+    webBtn.className = 'px-4 py-2 text-sm rounded-lg border-2 border-blue-500 bg-blue-50 text-blue-700 font-medium';
+    emailBtn.className = 'px-4 py-2 text-sm rounded-lg border-2 border-gray-200 text-gray-600 hover:border-gray-300';
+    urlGroup.classList.remove('hidden');
+    senderGroup.classList.add('hidden');
+  } else {
+    emailBtn.className = 'px-4 py-2 text-sm rounded-lg border-2 border-amber-500 bg-amber-50 text-amber-700 font-medium';
+    webBtn.className = 'px-4 py-2 text-sm rounded-lg border-2 border-gray-200 text-gray-600 hover:border-gray-300';
+    urlGroup.classList.add('hidden');
+    senderGroup.classList.remove('hidden');
+  }
+}
+
+function scanSource() {
+  const name = document.getElementById('srcName').value.trim();
+  const url = document.getElementById('srcUrl').value.trim();
+  const sender = document.getElementById('srcSender').value.trim();
+
+  if (_srcType === 'web' && !url) {
+    document.getElementById('srcStatus').innerHTML = '<span class="text-red-500">Bitte URL eingeben.</span>';
+    return;
+  }
+  if (_srcType === 'email' && !sender) {
+    document.getElementById('srcStatus').innerHTML = '<span class="text-red-500">Bitte Absender-Adresse eingeben.</span>';
+    return;
+  }
+
+  document.getElementById('srcScanLoading').classList.remove('hidden');
+  document.getElementById('srcScanResult').classList.add('hidden');
+  document.getElementById('srcStatus').innerHTML = '';
+
+  fetch('/api/newsletter/scan-source', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({
+      type: _srcType,
+      url: url,
+      sender: sender,
+      name: name
+    })
+  })
+  .then(r => r.json())
+  .then(data => {
+    document.getElementById('srcScanLoading').classList.add('hidden');
+    const resultDiv = document.getElementById('srcScanResult');
+    resultDiv.classList.remove('hidden');
+
+    if (data.ok) {
+      let html = '<div class="bg-green-50 border border-green-200 rounded-lg p-3">';
+      html += '<p class="text-sm font-medium text-green-800">' + (data.message || 'Quelle erreichbar') + '</p>';
+      if (data.articles && data.articles.length > 0) {
+        html += '<ul class="mt-2 space-y-0.5">';
+        data.articles.forEach(function(a) {
+          html += '<li class="text-xs text-green-700">- ' + a + '</li>';
+        });
+        html += '</ul>';
+      }
+      html += '</div>';
+      resultDiv.innerHTML = html;
+    } else {
+      resultDiv.innerHTML = '<div class="bg-red-50 border border-red-200 rounded-lg p-3">' +
+        '<p class="text-sm text-red-700">' + (data.error || 'Scan fehlgeschlagen') + '</p></div>';
+    }
+  })
+  .catch(function() {
+    document.getElementById('srcScanLoading').classList.add('hidden');
+    document.getElementById('srcScanResult').classList.remove('hidden');
+    document.getElementById('srcScanResult').innerHTML =
+      '<div class="bg-red-50 border border-red-200 rounded-lg p-3"><p class="text-sm text-red-700">Netzwerkfehler</p></div>';
+  });
+}
+
+function saveSource() {
+  const name = document.getElementById('srcName').value.trim();
+  const url = document.getElementById('srcUrl').value.trim();
+  const sender = document.getElementById('srcSender').value.trim();
+  const category = document.getElementById('srcCategory').value;
+  const note = document.getElementById('srcNote').value.trim();
+
+  if (!name) {
+    document.getElementById('srcStatus').innerHTML = '<span class="text-red-500">Bitte Name eingeben.</span>';
+    return;
+  }
+  if (_srcType === 'web' && !url) {
+    document.getElementById('srcStatus').innerHTML = '<span class="text-red-500">Bitte URL eingeben.</span>';
+    return;
+  }
+  if (_srcType === 'email' && !sender) {
+    document.getElementById('srcStatus').innerHTML = '<span class="text-red-500">Bitte Absender-Adresse eingeben.</span>';
+    return;
+  }
+
+  document.getElementById('srcSaveBtn').disabled = true;
+  document.getElementById('srcSaveBtn').classList.add('opacity-50');
+  document.getElementById('srcStatus').innerHTML = '<span class="text-blue-600">Wird gespeichert...</span>';
+
+  fetch('/api/newsletter/add-source', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({
+      name: name,
+      type: _srcType,
+      url: url,
+      sender: sender,
+      category: category,
+      note: note,
+      enabled: true
+    })
+  })
+  .then(r => r.json())
+  .then(data => {
+    document.getElementById('srcSaveBtn').disabled = false;
+    document.getElementById('srcSaveBtn').classList.remove('opacity-50');
+
+    if (data.ok) {
+      document.getElementById('srcStatus').innerHTML =
+        '<span class="text-green-600 font-medium">Quelle gespeichert!</span>';
+      // Partial neu laden
+      setTimeout(function() {
+        closeAddSourceModal();
+        htmx.ajax('GET', '/partials/newsletter-sources', {target: '#newsletter-sources-container', swap: 'innerHTML'});
+      }, 1000);
+    } else {
+      document.getElementById('srcStatus').innerHTML =
+        '<span class="text-red-500">' + (data.error || 'Fehler beim Speichern') + '</span>';
+    }
+  })
+  .catch(function() {
+    document.getElementById('srcSaveBtn').disabled = false;
+    document.getElementById('srcSaveBtn').classList.remove('opacity-50');
+    document.getElementById('srcStatus').innerHTML = '<span class="text-red-500">Netzwerkfehler</span>';
+  });
+}
+</script>

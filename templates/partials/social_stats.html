@@ -1,0 +1,25 @@
+<div class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-3">
+  {% for key, s in stats.items() %}
+  <div class="bg-white rounded-lg shadow-sm border p-4">
+    <div class="text-sm font-medium text-gray-700 mb-2">{{ s.name }}</div>
+    <div class="flex items-baseline space-x-3">
+      <span class="text-lg font-bold">{{ s.total }}</span>
+      <span class="text-xs text-gray-400">gesamt</span>
+    </div>
+    <div class="mt-1 flex space-x-3 text-xs">
+      {% if s.scheduled %}
+      <span class="text-blue-600">{{ s.scheduled }} geplant</span>
+      {% endif %}
+      {% if s.posted %}
+      <span class="text-green-600">{{ s.posted }} gepostet</span>
+      {% endif %}
+      {% if s.failed %}
+      <span class="text-red-600">{{ s.failed }} fehlgeschlagen</span>
+      {% endif %}
+      {% if not s.scheduled and not s.posted and not s.failed %}
+      <span class="text-gray-400">leer</span>
+      {% endif %}
+    </div>
+  </div>
+  {% endfor %}
+</div>

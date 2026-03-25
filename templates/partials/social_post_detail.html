@@ -1,0 +1,1304 @@
+{# ---- Macro: Text-Editor Feld ---- #}
+{% macro text_editor(campaign_id, post_name, field, value, rows=6) %}
+<div class="text-editor-wrapper" id="editor-{{ field }}-{{ post_name | replace('/', '-') }}">
+  <textarea
+    rows="{{ rows }}"
+    class="w-full text-sm font-mono border rounded-lg p-3 resize-y focus:outline-none focus:ring-2 focus:ring-blue-300 text-gray-800"
+    id="textarea-{{ field }}-{{ post_name | replace('/', '-') }}"
+    onchange="markDirty('{{ field }}', '{{ post_name }}')"
+  >{{ value }}</textarea>
+  <div class="flex items-center justify-between mt-2">
+    <span class="text-xs text-gray-400" id="save-status-{{ field }}-{{ post_name | replace('/', '-') }}"></span>
+    <button onclick="saveText('{{ campaign_id }}', '{{ post_name }}', '{{ field }}')"
+            class="px-3 py-1 text-xs bg-slate-700 text-white rounded hover:bg-slate-800 font-medium">
+      Speichern
+    </button>
+  </div>
+</div>
+{% endmacro %}
+
+{# ---- Macro: Slide-Feld (Textarea + Style-Toolbar) ---- #}
+{% macro _render_slide_field(campaign_id, post_name, field) %}
+{% set sid = field.key ~ '-' ~ (post_name | replace('/', '-')) %}
+{% set fs = field.style | default({}) %}
+{% set df = field.defaults | default({}) %}
+<div>
+  {# Style-Toolbar #}
+  <div class="flex items-center gap-1 mb-1">
+    <select class="text-xs border rounded px-1 py-0.5 bg-white text-gray-600 cursor-pointer" id="sz-{{ sid }}"
+            onchange="setStyle('{{ campaign_id }}','{{ post_name }}','{{ field.key }}','font_size',this.value)">
+      <option value="">{% if df.font_size %}{{ df.font_size }}px{% else %}Size{% endif %}</option>
+      {% for s in [24,28,32,36,40,44,48,56,64,72,80,96,120,140] %}
+      <option value="{{ s }}"{{ ' selected' if fs.font_size is defined and fs.font_size == s }}>{{ s }}px{% if df.font_size == s %} *{% endif %}</option>
+      {% endfor %}
+    </select>
+    <button type="button" id="sb-{{ sid }}"
+            class="w-6 h-6 text-xs font-bold border rounded cursor-pointer {{ 'bg-slate-700 text-white' if fs.bold | default(false) else 'bg-white text-gray-600 hover:bg-gray-100' }}"
+            onclick="togStyle('{{ campaign_id }}','{{ post_name }}','{{ field.key }}','bold',this)"
+            title="Bold{{ ' (Standard)' if df.bold | default(false) }}">B</button>
+    <button type="button" id="si-{{ sid }}"
+            class="w-6 h-6 text-xs italic border rounded cursor-pointer {{ 'bg-slate-700 text-white' if fs.italic | default(false) else 'bg-white text-gray-600 hover:bg-gray-100' }}"
+            onclick="togStyle('{{ campaign_id }}','{{ post_name }}','{{ field.key }}','italic',this)"
+            title="Italic{{ ' (Standard)' if df.italic | default(false) }}">I</button>
+    <span class="border-l border-gray-300 h-4"></span>
+    {% for al in ['left','center','right'] %}
+    <button type="button" id="sa{{ al[0] }}-{{ sid }}"
+            class="w-6 h-6 flex items-center justify-center border rounded cursor-pointer {{ 'bg-slate-700 text-white' if (fs.text_align | default('')) == al else 'bg-white text-gray-600 hover:bg-gray-100' }}"
+            title="{{ al | capitalize }}"
+            onclick="setAlign('{{ campaign_id }}','{{ post_name }}','{{ field.key }}','{{ al }}')">
+      {% if al == 'left' %}
+      <svg viewBox="0 0 12 12" class="w-3 h-3"><rect y="1" width="12" height="1.5" rx=".5" fill="currentColor"/><rect y="5" width="7" height="1.5" rx=".5" fill="currentColor"/><rect y="9" width="10" height="1.5" rx=".5" fill="currentColor"/></svg>
+      {% elif al == 'center' %}
+      <svg viewBox="0 0 12 12" class="w-3 h-3"><rect y="1" width="12" height="1.5" rx=".5" fill="currentColor"/><rect x="2.5" y="5" width="7" height="1.5" rx=".5" fill="currentColor"/><rect x="1" y="9" width="10" height="1.5" rx=".5" fill="currentColor"/></svg>
+      {% else %}
+      <svg viewBox="0 0 12 12" class="w-3 h-3"><rect y="1" width="12" height="1.5" rx=".5" fill="currentColor"/><rect x="5" y="5" width="7" height="1.5" rx=".5" fill="currentColor"/><rect x="2" y="9" width="10" height="1.5" rx=".5" fill="currentColor"/></svg>
+      {% endif %}
+    </button>
+    {% endfor %}
+    {# Standard-Werte Hinweis #}
+    {% if df %}
+    <span class="text-xs text-gray-400 ml-1 whitespace-nowrap" title="Template-Standard">Std: {{ df.font_size }}px{% if df.bold %} fett{% endif %}{% if df.italic %} kursiv{% endif %}</span>
+    {% endif %}
+    <span class="text-xs text-gray-400 ml-auto" id="ss-{{ sid }}"></span>
+  </div>
+  {# Textarea (immer, keine input-Felder mehr) #}
+  <textarea
+    rows="2"
+    class="w-full text-sm font-mono border rounded-lg p-2 resize-y focus:outline-none focus:ring-2 focus:ring-blue-300 text-gray-800"
+    id="textarea-{{ sid }}"
+    onchange="markDirty('{{ field.key }}', '{{ post_name }}')"
+  >{{ field.value }}</textarea>
+  <div class="flex items-center justify-between mt-1">
+    <span class="text-xs text-gray-400" id="save-status-{{ sid }}"></span>
+    <button onclick="saveText('{{ campaign_id }}', '{{ post_name }}', '{{ field.key }}')"
+            class="px-2 py-0.5 text-xs bg-slate-600 text-white rounded hover:bg-slate-700">
+      Speichern
+    </button>
+  </div>
+</div>
+{% endmacro %}
+
+<!-- Post-Detail Partial: Medien + Text-Editor + Review -->
+<div class="space-y-5" id="post-detail-{{ post.post_name | replace('/', '-') }}">
+
+  <!-- Review Actions -->
+  {% if post.status in ('generated', 'text_generated', 'text_approved') or not post.status %}
+  <div class="bg-amber-50 border border-amber-200 rounded-lg p-3">
+    <div class="flex items-center justify-between">
+      <span class="text-sm text-amber-700 font-medium">Post wartet auf Review</span>
+      <div class="flex items-center space-x-2">
+        <button onclick="approveFromModal('{{ campaign_id }}', '{{ post.post_name }}')"
+                class="px-3 py-1.5 text-xs bg-green-600 text-white rounded-lg hover:bg-green-700 font-medium">
+          Genehmigen
+        </button>
+        <button onclick="rejectFromModal('{{ campaign_id }}', '{{ post.post_name }}')"
+                class="px-3 py-1.5 text-xs bg-red-600 text-white rounded-lg hover:bg-red-700 font-medium">
+          Ablehnen
+        </button>
+      </div>
+    </div>
+  </div>
+  {% elif post.status == 'approved' %}
+  <div class="bg-green-50 border border-green-200 rounded-lg p-3 space-y-3">
+    <div class="flex items-center justify-between">
+      <span class="text-sm text-green-700 font-medium">&#10003; Genehmigt</span>
+      <label class="flex items-center space-x-2 cursor-pointer select-none bg-white border border-green-300 rounded-lg px-3 py-1.5">
+        <input type="checkbox" id="sched-best-time-{{ post.post_name | replace('/', '-') }}" checked
+               onchange="schedCalBestTime('{{ post.post_name | replace('/', '-') }}', '{{ post.platform or 'instagram' }}')"
+               class="w-4 h-4 rounded border-gray-300 text-emerald-600 focus:ring-emerald-500">
+        <span class="text-sm font-semibold text-emerald-700">Beste Zeit</span>
+      </label>
+    </div>
+    <!-- Mini-Kalender -->
+    <div id="sched-cal-{{ post.post_name | replace('/', '-') }}" class="bg-white rounded-lg border p-4">
+      <div class="flex items-center justify-between mb-3">
+        <button onclick="schedCalNav(-1, '{{ post.post_name | replace('/', '-') }}')" class="text-gray-500 hover:text-gray-700 px-3 py-1 rounded hover:bg-gray-200 text-lg font-bold">&larr;</button>
+        <span id="sched-cal-label-{{ post.post_name | replace('/', '-') }}" class="text-base font-bold text-gray-700"></span>
+        <button onclick="schedCalNav(1, '{{ post.post_name | replace('/', '-') }}')" class="text-gray-500 hover:text-gray-700 px-3 py-1 rounded hover:bg-gray-200 text-lg font-bold">&rarr;</button>
+      </div>
+      <div class="grid grid-cols-7 gap-1 text-center">
+        <div class="text-gray-500 font-bold text-sm py-1">Mo</div>
+        <div class="text-gray-500 font-bold text-sm py-1">Di</div>
+        <div class="text-gray-500 font-bold text-sm py-1">Mi</div>
+        <div class="text-gray-500 font-bold text-sm py-1">Do</div>
+        <div class="text-gray-500 font-bold text-sm py-1">Fr</div>
+        <div class="text-gray-500 font-bold text-sm py-1">Sa</div>
+        <div class="text-gray-500 font-bold text-sm py-1">So</div>
+      </div>
+      <div id="sched-cal-days-{{ post.post_name | replace('/', '-') }}" class="grid grid-cols-7 gap-1 text-center"></div>
+      <div class="flex items-center space-x-5 mt-3 text-xs text-gray-500">
+        <span class="flex items-center space-x-1"><span style="width:10px;height:10px;border-radius:50%;background:#a78bfa;display:inline-block"></span><span>Instagram</span></span>
+        <span class="flex items-center space-x-1"><span style="width:10px;height:10px;border-radius:50%;background:#60a5fa;display:inline-block"></span><span>LinkedIn</span></span>
+      </div>
+    </div>
+    <!-- Datum/Zeit + Schedulen -->
+    <div class="flex items-center space-x-2">
+      <input type="date" id="sched-date-{{ post.post_name | replace('/', '-') }}"
+             onchange="schedCalDateChanged('{{ post.post_name | replace('/', '-') }}')"
+             class="text-sm border rounded px-2 py-1.5 flex-1">
+      <input type="time" id="sched-time-{{ post.post_name | replace('/', '-') }}"
+             class="text-sm border rounded px-2 py-1.5">
+      <button onclick="schedCalSubmit('{{ campaign_id }}', '{{ post.post_name }}', '{{ post.platform or 'instagram' }}')"
+              class="px-4 py-1.5 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-medium whitespace-nowrap">
+        Schedulen
+      </button>
+    </div>
+  </div>
+  {% elif post.status == 'rejected' %}
+  <div class="bg-red-50 border border-red-200 rounded-lg p-3">
+    <div>
+      <span class="text-sm text-red-700 font-medium">&#10005; Abgelehnt</span>
+      {% if post.rejection_feedback %}
+      <p class="text-xs text-red-600 mt-1">Feedback: {{ post.rejection_feedback }}</p>
+      {% endif %}
+    </div>
+  </div>
+  {% elif post.status == 'scheduled' %}
+  <div class="bg-blue-50 border border-blue-200 rounded-lg p-3">
+    <span class="text-sm text-blue-700 font-medium">&#128197; Geplant: {{ post.scheduled_at[:16] if post.scheduled_at else 'Datum unbekannt' }}</span>
+  </div>
+  {% endif %}
+
+  <!-- Medien -->
+  {% if post.images or post.video %}
+  <div>
+    <h3 class="text-sm font-semibold text-gray-600 mb-2">Medien</h3>
+
+    {% if post.images %}
+    <!-- Bild-Galerie (Klick oeffnet Lightbox) -->
+    <div class="flex space-x-2 overflow-x-auto pb-2" id="gallery-{{ post.post_name | replace('/', '-') }}">
+      {% for img_path in post.images %}
+      <div class="flex-shrink-0 cursor-pointer"
+           onclick="openLightbox({{ loop.index0 }}, '{{ post.post_name | replace('/', '-') }}')">
+        <img src="/media/social/{{ img_path }}"
+             alt="Slide {{ loop.index }}"
+             class="h-40 w-auto rounded-lg border shadow-sm hover:shadow-md transition-shadow object-contain bg-gray-50">
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    {% if post.post_type in ('single_image', 'single') %}
+    <!-- Bild neu generieren Button -->
+    <div class="mt-2">
+      <button onclick="openRegenImageModal('{{ campaign_id }}', '{{ post.post_name }}')"
+              class="px-3 py-1.5 text-xs bg-amber-600 text-white rounded-lg hover:bg-amber-700 font-medium">
+        Bild neu
+      </button>
+    </div>
+    {% endif %}
+
+    {% if post.video %}
+    <!-- Video-Player -->
+    <div class="mt-3">
+      <video controls class="max-h-64 rounded-lg border shadow-sm"
+             preload="metadata">
+        <source src="/media/social/{{ post.video }}" type="video/mp4">
+        <p class="text-sm text-gray-400">Video nicht ladbar.</p>
+      </video>
+    </div>
+    {% endif %}
+
+    {% if post.post_type == 'reel_concept' %}
+    <!-- Reel-Video Upload -->
+    <div class="mt-3" id="reel-upload-{{ post.post_name | replace('/', '-') }}">
+      <div class="border-2 border-dashed border-gray-300 rounded-lg p-4 text-center hover:border-blue-400 transition-colors"
+           ondragover="event.preventDefault(); this.classList.add('border-blue-400', 'bg-blue-50')"
+           ondragleave="this.classList.remove('border-blue-400', 'bg-blue-50')"
+           ondrop="event.preventDefault(); this.classList.remove('border-blue-400', 'bg-blue-50'); handleReelDrop(event, '{{ campaign_id }}', '{{ post.post_name }}')">
+        <input type="file" accept="video/mp4" class="hidden"
+               id="reel-file-{{ post.post_name | replace('/', '-') }}"
+               onchange="uploadReelFile(this, '{{ campaign_id }}', '{{ post.post_name }}')">
+        <button onclick="document.getElementById('reel-file-{{ post.post_name | replace('/', '-') }}').click()"
+                class="px-3 py-1.5 text-sm bg-slate-700 text-white rounded-lg hover:bg-slate-800 font-medium">
+          {{ 'Reel-Video ersetzen' if post.video else 'Reel-Video hochladen' }}
+        </button>
+        <p class="text-xs text-gray-400 mt-2">MP4-Datei hier ablegen oder Button klicken</p>
+        <p class="text-xs text-gray-400" id="reel-upload-status-{{ post.post_name | replace('/', '-') }}"></p>
+      </div>
+    </div>
+    {% endif %}
+
+  </div>
+  {% endif %}
+
+  {# Reel-Upload auch anzeigen wenn noch gar keine Medien vorhanden #}
+  {% if post.post_type == 'reel_concept' and not post.images and not post.video %}
+  <div id="reel-upload-{{ post.post_name | replace('/', '-') }}">
+    <h3 class="text-sm font-semibold text-gray-600 mb-2">Reel-Video</h3>
+    <div class="border-2 border-dashed border-gray-300 rounded-lg p-4 text-center hover:border-blue-400 transition-colors"
+         ondragover="event.preventDefault(); this.classList.add('border-blue-400', 'bg-blue-50')"
+         ondragleave="this.classList.remove('border-blue-400', 'bg-blue-50')"
+         ondrop="event.preventDefault(); this.classList.remove('border-blue-400', 'bg-blue-50'); handleReelDrop(event, '{{ campaign_id }}', '{{ post.post_name }}')">
+      <input type="file" accept="video/mp4" class="hidden"
+             id="reel-file-{{ post.post_name | replace('/', '-') }}"
+             onchange="uploadReelFile(this, '{{ campaign_id }}', '{{ post.post_name }}')">
+      <button onclick="document.getElementById('reel-file-{{ post.post_name | replace('/', '-') }}').click()"
+              class="px-3 py-1.5 text-sm bg-slate-700 text-white rounded-lg hover:bg-slate-800 font-medium">
+        Reel-Video hochladen
+      </button>
+      <p class="text-xs text-gray-400 mt-2">MP4-Datei hier ablegen oder Button klicken</p>
+      <p class="text-xs text-gray-400" id="reel-upload-status-{{ post.post_name | replace('/', '-') }}"></p>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Lightbox Overlay (z-60 damit ueber dem Modal z-50) -->
+  {% if post.images and post.images | length > 0 %}
+  <div id="lightbox-{{ post.post_name | replace('/', '-') }}"
+       class="hidden fixed inset-0 bg-black/90 flex items-center justify-center"
+       style="z-index: 60;"
+       onclick="closeLightbox('{{ post.post_name | replace('/', '-') }}', event)">
+    <!-- Close -->
+    <button onclick="closeLightbox('{{ post.post_name | replace('/', '-') }}')"
+            class="absolute top-4 right-4 text-white text-3xl font-light hover:text-gray-300 leading-none"
+            style="z-index: 61;">&times;</button>
+    <!-- Zaehler -->
+    <div class="absolute top-4 left-4 text-white text-sm font-medium" style="z-index: 61;"
+         id="lb-counter-{{ post.post_name | replace('/', '-') }}">1 / {{ post.images | length }}</div>
+    <!-- Prev -->
+    <button onclick="lbNav(-1, '{{ post.post_name | replace('/', '-') }}'); event.stopPropagation();"
+            class="absolute left-4 top-1/2 -translate-y-1/2 text-white text-4xl font-light hover:text-gray-300 select-none px-2"
+            style="z-index: 61;">&#8249;</button>
+    <!-- Next -->
+    <button onclick="lbNav(1, '{{ post.post_name | replace('/', '-') }}'); event.stopPropagation();"
+            class="absolute right-4 top-1/2 -translate-y-1/2 text-white text-4xl font-light hover:text-gray-300 select-none px-2"
+            style="z-index: 61;">&#8250;</button>
+    <!-- Bild -->
+    <img id="lb-img-{{ post.post_name | replace('/', '-') }}"
+         src=""
+         alt=""
+         class="max-h-[90vh] max-w-[90vw] object-contain rounded-lg shadow-2xl"
+         onclick="event.stopPropagation();">
+  </div>
+  {% endif %}
+
+  <!-- Text-Tabs -->
+  <div>
+    <div class="border-b mb-4">
+      <nav class="flex space-x-1" id="text-tabs-{{ post.post_name }}">
+        <button onclick="showTextTab('caption', '{{ post.post_name }}')"
+                id="ttab-caption-{{ post.post_name }}"
+                class="px-3 py-2 text-sm font-medium border-b-2 border-slate-700 text-slate-700 -mb-px">
+          Caption
+        </button>
+        <button onclick="showTextTab('first_comment', '{{ post.post_name }}')"
+                id="ttab-first_comment-{{ post.post_name }}"
+                class="px-3 py-2 text-sm font-medium border-b-2 border-transparent text-gray-500 hover:text-gray-700 -mb-px">
+          First Comment{% if not post.first_comment %} <span class="text-gray-400 text-xs">(leer)</span>{% endif %}
+        </button>
+        {% if post.slides %}
+        <button onclick="showTextTab('slides', '{{ post.post_name }}')"
+                id="ttab-slides-{{ post.post_name }}"
+                class="px-3 py-2 text-sm font-medium border-b-2 border-transparent text-gray-500 hover:text-gray-700 -mb-px">
+          {% if post.post_type == 'reel_concept' %}Cover{% else %}Slides ({{ post.slides | length }}){% endif %}
+        </button>
+        {% endif %}
+        {% if post.selfshot_script %}
+        <button onclick="showTextTab('script', '{{ post.post_name }}')"
+                id="ttab-script-{{ post.post_name }}"
+                class="px-3 py-2 text-sm font-medium border-b-2 border-transparent text-gray-500 hover:text-gray-700 -mb-px">
+          Skript
+        </button>
+        {% endif %}
+      </nav>
+    </div>
+
+    <!-- Caption -->
+    <div id="ttab-content-caption-{{ post.post_name }}">
+      {{ text_editor(campaign_id, post.post_name, 'caption', post.caption, rows=10) }}
+    </div>
+
+    <!-- First Comment -->
+    <div id="ttab-content-first_comment-{{ post.post_name }}" class="hidden">
+      {% if not post.first_comment %}
+      <div class="bg-gray-50 border border-dashed border-gray-300 rounded-lg p-4 mb-3">
+        <p class="text-sm text-gray-500">Kein First Comment vorhanden. Text eingeben und speichern um einen zu erstellen.</p>
+      </div>
+      {% endif %}
+      {{ text_editor(campaign_id, post.post_name, 'first_comment', post.first_comment or '', rows=8) }}
+    </div>
+
+    <!-- Slides -->
+    {% if post.slides %}
+    <div id="ttab-content-slides-{{ post.post_name }}" class="hidden">
+      {% for slide in post.slides %}
+      <div class="mb-6 pb-6 border-b last:border-b-0">
+        <div class="flex items-center space-x-2 mb-3">
+          <span class="text-xs font-bold text-white bg-slate-600 rounded-full w-6 h-6 flex items-center justify-center flex-shrink-0">
+            {{ slide.index + 1 }}
+          </span>
+          <span class="text-sm font-medium text-gray-600 capitalize">{{ slide.template }}</span>
+        </div>
+        {% if slide.fields %}
+          {% for field in slide.fields %}
+          <div class="mb-3">
+            <label class="block text-xs font-medium text-gray-500 mb-1">{{ field.label }}</label>
+            {{ _render_slide_field(campaign_id, post.post_name, field) }}
+          </div>
+          {% endfor %}
+        {% else %}
+        <p class="text-xs text-gray-400 italic">Keine editierbaren Felder.</p>
+        {% endif %}
+      </div>
+      {% endfor %}
+      <!-- Farbthema + Re-Render -->
+      <div class="mt-4 pt-4 border-t">
+        <div class="flex items-center space-x-3 flex-wrap gap-y-2">
+          <select id="theme-select-{{ post.post_name | replace('/', '-') }}"
+                  class="text-sm border border-gray-300 rounded-lg px-3 py-2 bg-white focus:ring-2 focus:ring-indigo-300">
+            <option value="">Standard-Farben</option>
+          </select>
+          <button onclick="reRenderSlides('{{ campaign_id }}', '{{ post.post_name }}')"
+                  id="rerender-btn-{{ post.post_name | replace('/', '-') }}"
+                  class="px-4 py-2 text-sm bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 font-medium">
+            Bilder neu rendern
+          </button>
+          <span class="text-xs text-gray-400" id="rerender-status-{{ post.post_name | replace('/', '-') }}"></span>
+        </div>
+        <!-- Mini-Vorschau der Farbsequenz -->
+        <div id="theme-preview-{{ post.post_name | replace('/', '-') }}" class="flex gap-1 mt-2" style="display:none;"></div>
+      </div>
+      <script>
+      (function() {
+        const safe = '{{ post.post_name | replace("/", "-") }}';
+        const brandId = '{{ post.brand or ("cw_linkedin" if "linkedin" in (post.post_name or "") else "cw_social") }}';
+        const sel = document.getElementById('theme-select-' + safe);
+        const preview = document.getElementById('theme-preview-' + safe);
+        fetch('/api/social/themes/' + brandId)
+          .then(r => r.json())
+          .then(data => {
+            if (data.error) return;
+            sel._themeData = data;
+            (data.color_sequences || []).forEach(seq => {
+              const opt = document.createElement('option');
+              opt.value = seq.id;
+              opt.textContent = seq.name;
+              if (seq.id === data.selected_sequence_id) opt.selected = true;
+              sel.appendChild(opt);
+            });
+            updatePreview();
+          });
+        sel.addEventListener('change', updatePreview);
+        function updatePreview() {
+          const data = sel._themeData;
+          if (!data) return;
+          const seqId = sel.value;
+          if (!seqId) { preview.style.display = 'none'; return; }
+          const seq = (data.color_sequences || []).find(s => s.id === seqId);
+          if (!seq) { preview.style.display = 'none'; return; }
+          preview.style.display = 'flex';
+          preview.innerHTML = '';
+          const labels = ['Cover', 'Bullets', 'Stats', 'Check', 'CTA'];
+          seq.slides.forEach((tn, i) => {
+            const t = (data.color_themes || {})[tn] || {};
+            preview.innerHTML += `<div style="width:36px;height:44px;border-radius:6px;background:${t.bg||'#ccc'};border:1px solid rgba(0,0,0,0.1);display:flex;flex-direction:column;overflow:hidden;" title="${tn}"><div style="height:7px;background:${t.accent||'#888'}"></div><div style="flex:1;padding:2px 3px;display:flex;flex-direction:column;gap:2px;justify-content:center;"><div style="height:3px;border-radius:1px;background:${t.text||'#fff'};opacity:0.9;width:90%"></div><div style="height:2px;border-radius:1px;background:${t.text||'#fff'};opacity:0.5;width:70%"></div></div><div style="font-size:6px;text-align:center;color:${t.text||'#fff'};opacity:0.7;padding-bottom:2px;">${labels[i]||''}</div></div>`;
+          });
+        }
+      })();
+      </script>
+    </div>
+    {% endif %}
+
+    <!-- Selfshot-Skript -->
+    {% if post.selfshot_script %}
+    <div id="ttab-content-script-{{ post.post_name }}" class="hidden">
+      {% set ss = post.selfshot_script %}
+
+      <!-- Hook -->
+      {% if ss.hook_aktion %}
+      <div class="bg-amber-50 border border-amber-200 rounded-lg p-3 mb-4">
+        <div class="text-xs font-semibold text-amber-700 mb-1">Hook (erste 3 Sekunden)</div>
+        <div class="text-sm text-amber-900 font-medium">{{ ss.hook_aktion }}</div>
+      </div>
+      {% endif %}
+
+      <!-- Sprechtext -->
+      {% if ss.sprechtext %}
+      <div class="mb-4">
+        <div class="text-xs font-semibold text-gray-500 mb-2">Sprechtext</div>
+        <ol class="space-y-2">
+          {% for satz in ss.sprechtext %}
+          <li class="flex items-start space-x-2">
+            <span class="flex-shrink-0 w-5 h-5 rounded-full bg-slate-600 text-white text-xs flex items-center justify-center mt-0.5">{{ loop.index }}</span>
+            <span class="text-sm text-gray-800">{{ satz }}</span>
+          </li>
+          {% endfor %}
+        </ol>
+      </div>
+      {% endif %}
+
+      <!-- Text-Overlays -->
+      {% if ss.text_overlays %}
+      <div class="mb-4">
+        <div class="text-xs font-semibold text-gray-500 mb-2">Text-Overlays</div>
+        <div class="flex flex-wrap gap-2">
+          {% for overlay in ss.text_overlays %}
+          <span class="px-2 py-1 bg-blue-50 border border-blue-200 rounded text-xs text-blue-800">{{ overlay }}</span>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+
+      <!-- Details -->
+      <div class="grid grid-cols-3 gap-3">
+        {% if ss.duration %}
+        <div class="bg-gray-50 rounded-lg p-2 text-center">
+          <div class="text-xs text-gray-400">Dauer</div>
+          <div class="text-sm font-medium text-gray-700">{{ ss.duration }}</div>
+        </div>
+        {% endif %}
+        {% if ss.setup_tipp %}
+        <div class="bg-gray-50 rounded-lg p-2 text-center">
+          <div class="text-xs text-gray-400">Setup</div>
+          <div class="text-sm font-medium text-gray-700">{{ ss.setup_tipp }}</div>
+        </div>
+        {% endif %}
+        {% if ss.cta %}
+        <div class="bg-gray-50 rounded-lg p-2 text-center">
+          <div class="text-xs text-gray-400">CTA</div>
+          <div class="text-sm font-medium text-gray-700">{{ ss.cta }}</div>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Hashtag-Info -->
+  {% if post.hashtags_in_caption or post.hashtags_in_comment %}
+  <div class="bg-gray-50 rounded-lg p-3">
+    <h3 class="text-xs font-semibold text-gray-500 mb-2">Hashtags (aus post_info.yaml)</h3>
+    {% if post.hashtags_in_caption %}
+    <div class="mb-1">
+      <span class="text-xs text-gray-400">In Caption: </span>
+      <span class="text-xs text-gray-600">{{ post.hashtags_in_caption | join(' ') }}</span>
+    </div>
+    {% endif %}
+    {% if post.hashtags_in_comment %}
+    <div>
+      <span class="text-xs text-gray-400">Im Comment: </span>
+      <span class="text-xs text-gray-600">{{ post.hashtags_in_comment | join(' ') }}</span>
+    </div>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  <!-- Platform Info -->
+  {% if post.platform %}
+  <div class="text-xs text-gray-400">
+    Plattform: <span class="font-medium capitalize">{{ post.platform }}</span>
+    {% if post.brand %} &middot; Brand: {{ post.brand }}{% endif %}
+  </div>
+  {% endif %}
+
+</div>
+
+<script>
+// ── Helper: innerHTML mit Script-Ausfuehrung ──
+function setModalHtml(html) {
+  const container = document.getElementById('modal-content');
+  container.innerHTML = html;
+  container.querySelectorAll('script').forEach(oldScript => {
+    const newScript = document.createElement('script');
+    newScript.textContent = oldScript.textContent;
+    oldScript.parentNode.replaceChild(newScript, oldScript);
+  });
+}
+
+// ── Re-Render Slides ──
+function reRenderSlides(campaignId, postName) {
+  const safe = postName.replace(/\//g, '-');
+  const btn = document.getElementById('rerender-btn-' + safe);
+  const status = document.getElementById('rerender-status-' + safe);
+  const themeSel = document.getElementById('theme-select-' + safe);
+  const themeSeq = themeSel ? themeSel.value : '';
+  if (btn) { btn.disabled = true; btn.textContent = 'Rendert...'; btn.classList.add('opacity-50'); }
+  if (status) status.textContent = 'Bilder werden neu gerendert...';
+
+  fetch('/api/social/run-script', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({action: 're-render', campaign_id: campaignId, post_name: postName, theme_sequence: themeSeq})
+  })
+  .then(r => r.json())
+  .then(data => {
+    if (!data.ok) {
+      if (status) status.textContent = 'Fehler: ' + (data.error || 'Unbekannt');
+      if (btn) { btn.disabled = false; btn.textContent = 'Bilder neu rendern'; btn.classList.remove('opacity-50'); }
+      return;
+    }
+    // Job-Output per SSE verfolgen
+    const jobId = data.job_id;
+    const es = new EventSource('/api/social/script-output/' + jobId);
+    es.onmessage = function(e) {
+      const msg = e.data;
+      if (status) status.textContent = msg;
+      if (msg.startsWith('[DONE:')) {
+        es.close();
+        const rc = parseInt(msg.match(/rc=(\d+)/)?.[1] || '1');
+        if (btn) { btn.disabled = false; btn.textContent = 'Bilder neu rendern'; btn.classList.remove('opacity-50'); }
+        if (rc === 0) {
+          if (status) status.textContent = 'Fertig! Bilder aktualisiert.';
+          // Partial neu laden um aktualisierte Bilder zu zeigen
+          setTimeout(() => {
+            fetch('/partials/social-post/' + campaignId + '/' + postName)
+              .then(r => r.text())
+              .then(html => {
+                setModalHtml(html);
+                // Cache-Bust: Timestamp an alle Slide-Bilder hängen
+                const ts = Date.now();
+                document.querySelectorAll('#modal-content img[src*="/media/social/"]').forEach(img => {
+                  img.src = img.src.split('?')[0] + '?t=' + ts;
+                });
+              });
+          }, 500);
+        } else {
+          if (status) status.textContent = 'Fehler beim Rendern (Code ' + rc + ')';
+        }
+      }
+    };
+    es.onerror = function() { es.close(); };
+  })
+  .catch(() => {
+    if (status) status.textContent = 'Netzwerkfehler';
+    if (btn) { btn.disabled = false; btn.textContent = 'Bilder neu rendern'; btn.classList.remove('opacity-50'); }
+  });
+}
+
+// ── Lightbox ──
+(function() {
+  const postSafe = '{{ post.post_name | replace("/", "-") }}';
+  const images = [
+    {% for img_path in (post.images or []) %}
+    '/media/social/{{ img_path }}'{{ ',' if not loop.last }}
+    {% endfor %}
+  ];
+
+  // Expose to global scope with post-specific naming
+  window._lbImages = window._lbImages || {};
+  window._lbImages[postSafe] = images;
+  window._lbIndex = window._lbIndex || {};
+  window._lbIndex[postSafe] = 0;
+})();
+
+function openLightbox(index, postSafe) {
+  const images = window._lbImages[postSafe];
+  if (!images || !images.length) return;
+  window._lbIndex[postSafe] = index;
+  const lb = document.getElementById('lightbox-' + postSafe);
+  const img = document.getElementById('lb-img-' + postSafe);
+  const counter = document.getElementById('lb-counter-' + postSafe);
+  if (!lb || !img) return;
+  img.src = images[index];
+  img.alt = 'Slide ' + (index + 1);
+  counter.textContent = (index + 1) + ' / ' + images.length;
+  lb.classList.remove('hidden');
+  // ESC-Handler registrieren (stopImmediatePropagation damit Parent-Modal offen bleibt)
+  lb._escHandler = function(e) {
+    if (e.key === 'Escape') {
+      e.stopImmediatePropagation();
+      closeLightbox(postSafe);
+    } else if (e.key === 'ArrowLeft') {
+      lbNav(-1, postSafe);
+    } else if (e.key === 'ArrowRight') {
+      lbNav(1, postSafe);
+    }
+  };
+  document.addEventListener('keydown', lb._escHandler, true);
+}
+
+function closeLightbox(postSafe, event) {
+  if (event) event.stopPropagation();
+  const lb = document.getElementById('lightbox-' + postSafe);
+  if (!lb) return;
+  lb.classList.add('hidden');
+  if (lb._escHandler) {
+    document.removeEventListener('keydown', lb._escHandler, true);
+    lb._escHandler = null;
+  }
+}
+
+function lbNav(dir, postSafe) {
+  const images = window._lbImages[postSafe];
+  if (!images || !images.length) return;
+  let idx = (window._lbIndex[postSafe] + dir + images.length) % images.length;
+  window._lbIndex[postSafe] = idx;
+  const img = document.getElementById('lb-img-' + postSafe);
+  const counter = document.getElementById('lb-counter-' + postSafe);
+  if (img) { img.src = images[idx]; img.alt = 'Slide ' + (idx + 1); }
+  if (counter) counter.textContent = (idx + 1) + ' / ' + images.length;
+}
+
+// ── Text-Tabs ──
+function showTextTab(tab, postName) {
+  const tabs = ['caption', 'first_comment', 'slides'];
+  tabs.forEach(t => {
+    const contentEl = document.getElementById(`ttab-content-${t}-${postName}`);
+    const tabEl = document.getElementById(`ttab-${t}-${postName}`);
+    if (!contentEl || !tabEl) return;
+    if (t === tab) {
+      contentEl.classList.remove('hidden');
+      tabEl.classList.add('border-slate-700', 'text-slate-700');
+      tabEl.classList.remove('border-transparent', 'text-gray-500');
+    } else {
+      contentEl.classList.add('hidden');
+      tabEl.classList.remove('border-slate-700', 'text-slate-700');
+      tabEl.classList.add('border-transparent', 'text-gray-500');
+    }
+  });
+}
+
+function markDirty(field, postName) {
+  const safe = postName.replace(/\//g, '-');
+  const statusEl = document.getElementById(`save-status-${field}-${safe}`);
+  if (statusEl) statusEl.textContent = 'Nicht gespeichert';
+}
+
+function saveText(campaignId, postName, field) {
+  const safe = postName.replace(/\//g, '-');
+  const el = document.getElementById(`textarea-${field}-${safe}`);
+  const statusEl = document.getElementById(`save-status-${field}-${safe}`);
+  if (!el) return;
+
+  const content = el.value !== undefined ? el.value : el.textContent;
+  if (statusEl) statusEl.textContent = 'Speichert...';
+
+  fetch('/api/social/save-text', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({campaign_id: campaignId, post_name: postName, field: field, content: content})
+  })
+  .then(r => r.json())
+  .then(data => {
+    if (statusEl) {
+      statusEl.textContent = data.ok ? '\u2713 Gespeichert' : '\u2717 Fehler: ' + data.error;
+      if (data.ok) setTimeout(() => { if (statusEl) statusEl.textContent = ''; }, 3000);
+    }
+  })
+  .catch(() => {
+    if (statusEl) statusEl.textContent = '\u2717 Netzwerkfehler';
+  });
+}
+
+// ── Style-Overrides ──
+function setStyle(cid, pn, fk, prop, val) {
+  _saveStyle(cid, pn, fk, prop, val ? parseInt(val) : null);
+}
+
+function togStyle(cid, pn, fk, prop, btn) {
+  const on = btn.classList.contains('bg-slate-700');
+  btn.classList.toggle('bg-slate-700', !on);
+  btn.classList.toggle('text-white', !on);
+  btn.classList.toggle('bg-white', on);
+  btn.classList.toggle('text-gray-600', on);
+  btn.classList.toggle('hover:bg-gray-100', on);
+  _saveStyle(cid, pn, fk, prop, on ? null : true);
+}
+
+function setAlign(cid, pn, fk, align) {
+  const safe = pn.replace(/\//g, '-');
+  ['l','c','r'].forEach((c, i) => {
+    const al = ['left','center','right'][i];
+    const btn = document.getElementById('sa' + c + '-' + fk + '-' + safe);
+    if (btn) {
+      btn.classList.toggle('bg-slate-700', al === align);
+      btn.classList.toggle('text-white', al === align);
+      btn.classList.toggle('bg-white', al !== align);
+      btn.classList.toggle('text-gray-600', al !== align);
+      btn.classList.toggle('hover:bg-gray-100', al !== align);
+    }
+  });
+  _saveStyle(cid, pn, fk, 'text_align', align);
+}
+
+function _saveStyle(cid, pn, fk, prop, value) {
+  const safe = pn.replace(/\//g, '-');
+  const st = document.getElementById('ss-' + fk + '-' + safe);
+  if (st) st.textContent = '...';
+  fetch('/api/social/save-style', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({campaign_id: cid, post_name: pn, field_key: fk, prop: prop, value: value})
+  })
+  .then(r => r.json())
+  .then(d => {
+    if (st) { st.textContent = d.ok ? '\u2713' : '\u2717'; if (d.ok) setTimeout(() => st.textContent = '', 2000); }
+  })
+  .catch(() => { if (st) st.textContent = '\u2717'; });
+}
+
+// ── Reel-Video Upload ──
+function uploadReelFile(input, campaignId, postName) {
+  const file = input.files[0];
+  if (!file) return;
+  _doReelUpload(file, campaignId, postName);
+}
+
+function handleReelDrop(event, campaignId, postName) {
+  const file = event.dataTransfer.files[0];
+  if (!file || !file.name.toLowerCase().endsWith('.mp4')) {
+    alert('Nur MP4-Dateien werden unterstützt.');
+    return;
+  }
+  _doReelUpload(file, campaignId, postName);
+}
+
+function _doReelUpload(file, campaignId, postName) {
+  const safe = postName.replace(/\//g, '-');
+  const status = document.getElementById('reel-upload-status-' + safe);
+  if (status) status.textContent = 'Wird hochgeladen (' + (file.size / (1024*1024)).toFixed(1) + ' MB)...';
+
+  const fd = new FormData();
+  fd.append('file', file);
+  fd.append('campaign_id', campaignId);
+  fd.append('post_name', postName);
+
+  fetch('/api/social/upload-reel', { method: 'POST', body: fd })
+    .then(r => r.json())
+    .then(data => {
+      if (data.ok) {
+        if (status) status.textContent = 'Hochgeladen (' + data.size_mb + ' MB)';
+        // Partial neu laden um Video-Player anzuzeigen
+        setTimeout(() => {
+          fetch('/partials/social-post/' + campaignId + '/' + postName)
+            .then(r => r.text())
+            .then(html => { setModalHtml(html); });
+        }, 500);
+      } else {
+        if (status) status.textContent = 'Fehler: ' + (data.error || 'Unbekannt');
+      }
+    })
+    .catch(() => {
+      if (status) status.textContent = 'Netzwerkfehler beim Upload';
+    });
+}
+
+// ── Review-Actions aus dem Modal heraus ──
+function approveFromModal(campaignId, postName) {
+  fetch('/api/social/approve-post', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({campaign_id: campaignId, post_name: postName})
+  })
+  .then(r => r.json())
+  .then(data => {
+    if (data.ok) {
+      if (typeof updatePostStatus === 'function') updatePostStatus(postName, 'approved');
+      fetch(`/partials/social-post/${campaignId}/${postName}`)
+        .then(r => r.text())
+        .then(html => { setModalHtml(html); });
+    }
+  });
+}
+
+function rejectFromModal(campaignId, postName) {
+  const feedback = prompt('Feedback (optional):');
+  if (feedback === null) return;
+
+  fetch('/api/social/reject-post', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({campaign_id: campaignId, post_name: postName, feedback: feedback})
+  })
+  .then(r => r.json())
+  .then(data => {
+    if (data.ok) {
+      if (typeof updatePostStatus === 'function') updatePostStatus(postName, 'rejected');
+      fetch(`/partials/social-post/${campaignId}/${postName}`)
+        .then(r => r.text())
+        .then(html => { setModalHtml(html); });
+    }
+  });
+}
+
+function scheduleFromModal(campaignId, postName, platform) {
+  const safe = postName.replace(/\//g, '-');
+  const input = document.getElementById(`schedule-input-${safe}`);
+  if (!input || !input.value) {
+    alert('Bitte Datum und Uhrzeit auswaehlen.');
+    return;
+  }
+
+  fetch('/api/social/schedule-post', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({
+      campaign_id: campaignId,
+      post_name: postName,
+      platform: platform,
+      scheduled_at: input.value + ':00'
+    })
+  })
+  .then(r => r.json())
+  .then(data => {
+    if (data.ok) {
+      if (typeof updatePostStatus === 'function') updatePostStatus(postName, 'scheduled');
+      fetch(`/partials/social-post/${campaignId}/${postName}`)
+        .then(r => r.text())
+        .then(html => { setModalHtml(html); });
+    }
+  });
+}
+
+// ── Einzelpost-Kalender ──
+
+window._schedCal = window._schedCal || {};
+
+function _schedFmtDate(d) {
+  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+}
+
+function _schedInitCal(safe, platform) {
+  const now = new Date();
+  const state = {month: now.getMonth(), year: now.getFullYear(), scheduled: {}, platform: platform};
+  window._schedCal[safe] = state;
+
+  fetch('/api/social/scheduled-posts')
+    .then(r => r.json())
+    .then(posts => {
+      posts.forEach(p => {
+        if (!p.scheduled_at) return;
+        const dk = p.scheduled_at.slice(0, 10);
+        const tm = p.scheduled_at.slice(11, 16);
+        if (!state.scheduled[dk]) state.scheduled[dk] = [];
+        state.scheduled[dk].push({platform: p.platform, time: tm, name: p.platform_name || p.platform});
+      });
+      _schedRenderCal(safe);
+
+      // Beste Zeit automatisch setzen
+      const cb = document.getElementById('sched-best-time-' + safe);
+      if (cb && cb.checked) {
+        _schedSetBestTime(safe, platform);
+      }
+    })
+    .catch(() => _schedRenderCal(safe));
+}
+
+function _schedGetBestTimes(platform, dayOfWeek) {
+  // 0=So, 6=Sa
+  const isWeekend = (dayOfWeek === 0 || dayOfWeek === 6);
+  if (platform === 'linkedin') {
+    return isWeekend ? ['09:00', '10:30', '07:30'] : ['10:00', '08:30', '12:00'];
+  } else {
+    return isWeekend ? ['10:00', '17:00', '14:00'] : ['10:00', '13:00', '17:00'];
+  }
+}
+
+function _schedSetBestTime(safe, platform) {
+  const state = window._schedCal[safe];
+  if (!state) return;
+  const now = new Date();
+  now.setDate(now.getDate() + 1);
+
+  for (let off = 0; off < 42; off++) {
+    const cand = new Date(now);
+    cand.setDate(cand.getDate() + off);
+    const dStr = _schedFmtDate(cand);
+    const existing = (state.scheduled[dStr] || []).filter(e => e.platform === platform);
+    if (existing.length === 0) {
+      const bestTimes = _schedGetBestTimes(platform, cand.getDay());
+      document.getElementById('sched-date-' + safe).value = dStr;
+      document.getElementById('sched-time-' + safe).value = bestTimes[0];
+      _schedRenderCal(safe);
+      return;
+    }
+  }
+}
+
+function schedCalBestTime(safe, platform) {
+  const cb = document.getElementById('sched-best-time-' + safe);
+  if (cb && cb.checked) {
+    _schedSetBestTime(safe, platform);
+  }
+}
+
+function schedCalNav(delta, safe) {
+  const state = window._schedCal[safe];
+  if (!state) return;
+  state.month += delta;
+  if (state.month > 11) { state.month = 0; state.year++; }
+  if (state.month < 0) { state.month = 11; state.year--; }
+  _schedRenderCal(safe);
+}
+
+function schedCalDateChanged(safe) {
+  _schedRenderCal(safe);
+}
+
+function schedCalSubmit(campaignId, postName, platform) {
+  const safe = postName.replace(/\//g, '-');
+  const dateVal = document.getElementById('sched-date-' + safe).value;
+  const timeVal = document.getElementById('sched-time-' + safe).value;
+  if (!dateVal || !timeVal) {
+    alert('Bitte Datum und Uhrzeit auswaehlen.');
+    return;
+  }
+  const scheduledAt = dateVal + 'T' + timeVal + ':00';
+
+  fetch('/api/social/schedule-post', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({
+      campaign_id: campaignId,
+      post_name: postName,
+      platform: platform,
+      scheduled_at: scheduledAt
+    })
+  })
+  .then(r => r.json())
+  .then(data => {
+    if (data.ok) {
+      if (typeof updatePostStatus === 'function') updatePostStatus(postName, 'scheduled');
+      fetch(`/partials/social-post/${campaignId}/${postName}`)
+        .then(r => r.text())
+        .then(html => { setModalHtml(html); });
+    } else {
+      alert('Fehler: ' + (data.error || 'Unbekannt'));
+    }
+  });
+}
+
+function _schedRenderCal(safe) {
+  const state = window._schedCal[safe];
+  if (!state) return;
+  const monthNames = ['Januar','Februar','M\u00e4rz','April','Mai','Juni',
+                      'Juli','August','September','Oktober','November','Dezember'];
+  const label = document.getElementById('sched-cal-label-' + safe);
+  if (label) label.textContent = monthNames[state.month] + ' ' + state.year;
+
+  const container = document.getElementById('sched-cal-days-' + safe);
+  if (!container) return;
+  container.innerHTML = '';
+
+  const firstDay = new Date(state.year, state.month, 1);
+  let startDow = firstDay.getDay();
+  startDow = startDow === 0 ? 6 : startDow - 1;
+
+  const daysInMonth = new Date(state.year, state.month + 1, 0).getDate();
+  const today = _schedFmtDate(new Date());
+  const selectedDate = document.getElementById('sched-date-' + safe)?.value || '';
+
+  for (let i = 0; i < startDow; i++) {
+    container.appendChild(document.createElement('div'));
+  }
+
+  for (let day = 1; day <= daysInMonth; day++) {
+    const dateStr = state.year + '-' + String(state.month+1).padStart(2,'0') + '-' + String(day).padStart(2,'0');
+    const dow = (startDow + day - 1) % 7;
+    const isWeekend = dow >= 5;
+    const isToday = dateStr === today;
+    const isPast = dateStr < today;
+    const isSelected = dateStr === selectedDate;
+    const existing = state.scheduled[dateStr] || [];
+    const hasIG = existing.some(e => e.platform === 'instagram');
+    const hasLI = existing.some(e => e.platform === 'linkedin');
+
+    const cell = document.createElement('div');
+    cell.style.cssText = 'padding:4px 2px;border-radius:6px;min-height:40px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:13px;cursor:pointer;';
+
+    if (isPast) {
+      cell.style.color = '#d1d5db';
+      cell.style.cursor = 'default';
+    } else if (isSelected) {
+      cell.style.fontWeight = 'bold';
+      cell.style.color = '#fff';
+      cell.style.background = '#2563eb';
+    } else if (isToday) {
+      cell.style.fontWeight = 'bold';
+      cell.style.color = '#047857';
+      cell.style.background = '#ecfdf5';
+      cell.style.outline = '2px solid #34d399';
+      cell.style.outlineOffset = '-2px';
+    } else if (isWeekend) {
+      cell.style.color = '#6b7280';
+    } else {
+      cell.style.color = '#374151';
+    }
+
+    if (!isPast && !isSelected && (hasIG || hasLI)) {
+      cell.style.background = '#fffbeb';
+    }
+
+    // Tooltip
+    if (existing.length > 0) {
+      cell.title = existing.map(e => e.name + ' ' + e.time).join(', ');
+    }
+
+    // Klick setzt Datum
+    if (!isPast) {
+      cell.onclick = (function(ds) {
+        return function() {
+          document.getElementById('sched-date-' + safe).value = ds;
+          _schedRenderCal(safe);
+        };
+      })(dateStr);
+    }
+
+    const dayNum = document.createElement('span');
+    dayNum.textContent = day;
+    cell.appendChild(dayNum);
+
+    // Dots
+    if (hasIG || hasLI) {
+      const dotRow = document.createElement('div');
+      dotRow.style.cssText = 'display:flex;justify-content:center;gap:3px;margin-top:3px;';
+      if (hasIG) {
+        const dot = document.createElement('span');
+        dot.style.cssText = 'width:8px;height:8px;border-radius:50%;background:#a78bfa;display:block;';
+        dotRow.appendChild(dot);
+      }
+      if (hasLI) {
+        const dot = document.createElement('span');
+        dot.style.cssText = 'width:8px;height:8px;border-radius:50%;background:#60a5fa;display:block;';
+        dotRow.appendChild(dot);
+      }
+      cell.appendChild(dotRow);
+    }
+
+    container.appendChild(cell);
+  }
+}
+
+// Auto-Init: Kalender laden wenn ein approved-Post angezeigt wird
+(function() {
+  const safe = '{{ post.post_name | replace("/", "-") }}';
+  const platform = '{{ post.platform or "instagram" }}';
+  const calEl = document.getElementById('sched-cal-' + safe);
+  if (calEl) {
+    _schedInitCal(safe, platform);
+  }
+})();
+
+// ── Bild neu generieren (Imagen 3) ──
+
+window._regenState = window._regenState || {};
+
+function openRegenImageModal(campaignId, postName) {
+  // Modal erstellen falls noch nicht vorhanden
+  let modal = document.getElementById('regen-image-modal');
+  if (!modal) {
+    modal = document.createElement('div');
+    modal.id = 'regen-image-modal';
+    modal.className = 'fixed inset-0 flex items-center justify-center';
+    modal.style.zIndex = '70';
+    modal.innerHTML = `
+      <div class="absolute inset-0 bg-black bg-opacity-60" onclick="closeRegenImageModal()"></div>
+      <div class="relative z-10 bg-white rounded-xl shadow-2xl w-full max-w-lg max-h-[90vh] flex flex-col" onclick="event.stopPropagation()">
+        <div class="flex items-center justify-between p-4 border-b flex-shrink-0">
+          <h2 class="font-semibold text-gray-800">Bild neu generieren</h2>
+          <button onclick="closeRegenImageModal()" class="text-gray-400 hover:text-gray-600 text-xl leading-none">&times;</button>
+        </div>
+        <div class="p-4 space-y-4 overflow-y-auto flex-1">
+          <!-- Thema -->
+          <div id="regen-topic" class="text-sm text-gray-600"></div>
+          <!-- Aktuelles Bild -->
+          <div>
+            <p class="text-xs font-semibold text-gray-500 mb-1">Aktuelles Bild</p>
+            <img id="regen-current-img" src="" alt="Aktuelles Bild"
+                 class="max-h-48 rounded-lg border shadow-sm bg-gray-50 object-contain">
+          </div>
+          <!-- Anweisung -->
+          <div>
+            <label class="block text-xs font-semibold text-gray-500 mb-1">Anweisung fuer Imagen</label>
+            <textarea id="regen-comment" rows="3"
+                      class="w-full text-sm border rounded-lg p-2 resize-y focus:outline-none focus:ring-2 focus:ring-amber-300"
+                      placeholder="z.B. Mehr Farbe, andere Perspektive, Person am Schreibtisch..."></textarea>
+          </div>
+          <!-- Generieren Button -->
+          <div class="flex items-center space-x-2">
+            <button onclick="doRegenImage()" id="regen-generate-btn"
+                    class="px-4 py-2 text-sm bg-amber-600 text-white rounded-lg hover:bg-amber-700 font-medium">
+              Generieren
+            </button>
+            <span id="regen-status" class="text-xs text-gray-400"></span>
+          </div>
+          <!-- Vorschau (nach Generierung) -->
+          <div id="regen-preview-section" class="hidden">
+            <p class="text-xs font-semibold text-gray-500 mb-1">Vorschau</p>
+            <img id="regen-preview-img" src="" alt="Vorschau"
+                 class="max-h-48 rounded-lg border shadow-sm bg-gray-50 object-contain">
+            <!-- Verfeinerung -->
+            <div class="mt-3">
+              <label class="block text-xs font-semibold text-gray-500 mb-1">Verfeinerung (optional)</label>
+              <textarea id="regen-refine-comment" rows="2"
+                        class="w-full text-sm border rounded-lg p-2 resize-y focus:outline-none focus:ring-2 focus:ring-amber-300"
+                        placeholder="Noch eine Aenderung..."></textarea>
+            </div>
+            <div class="flex items-center space-x-2 mt-3">
+              <button onclick="doRegenImageAgain()" id="regen-again-btn"
+                      class="px-3 py-1.5 text-sm border border-amber-600 text-amber-700 rounded-lg hover:bg-amber-50 font-medium">
+                Nochmal
+              </button>
+              <button onclick="acceptRegenImage()" id="regen-accept-btn"
+                      class="px-4 py-2 text-sm bg-green-600 text-white rounded-lg hover:bg-green-700 font-medium">
+                OK - Uebernehmen
+              </button>
+              <span id="regen-accept-status" class="text-xs text-gray-400"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(modal);
+  }
+
+  // State setzen
+  window._regenState = {
+    campaignId: campaignId,
+    postName: postName,
+    previewPath: null,
+  };
+
+  // Aktuelles Bild setzen
+  const currentImg = document.getElementById('regen-current-img');
+  currentImg.src = '/media/social/' + campaignId + '/posts/' + postName + '/image.png?t=' + Date.now();
+
+  // Topic aus der Karte holen
+  const topicEl = document.getElementById('regen-topic');
+  topicEl.textContent = '';
+
+  // Felder zuruecksetzen
+  document.getElementById('regen-comment').value = '';
+  document.getElementById('regen-status').textContent = '';
+  document.getElementById('regen-preview-section').classList.add('hidden');
+  document.getElementById('regen-accept-status').textContent = '';
+  if (document.getElementById('regen-refine-comment')) {
+    document.getElementById('regen-refine-comment').value = '';
+  }
+
+  modal.classList.remove('hidden');
+
+  // ESC-Handler
+  if (window._regenEscHandler) {
+    document.removeEventListener('keydown', window._regenEscHandler, true);
+  }
+  window._regenEscHandler = function(e) {
+    if (e.key === 'Escape') {
+      e.stopImmediatePropagation();
+      closeRegenImageModal();
+    }
+  };
+  document.addEventListener('keydown', window._regenEscHandler, true);
+}
+
+function closeRegenImageModal() {
+  const modal = document.getElementById('regen-image-modal');
+  if (modal) modal.classList.add('hidden');
+  if (window._regenEscHandler) {
+    document.removeEventListener('keydown', window._regenEscHandler, true);
+    window._regenEscHandler = null;
+  }
+}
+
+function _setRegenBusy(busy) {
+  const btn = document.getElementById('regen-generate-btn');
+  const againBtn = document.getElementById('regen-again-btn');
+  const status = document.getElementById('regen-status');
+  if (btn) { btn.disabled = busy; btn.classList.toggle('opacity-50', busy); }
+  if (againBtn) { againBtn.disabled = busy; againBtn.classList.toggle('opacity-50', busy); }
+  if (status) status.textContent = busy ? 'Bild wird generiert...' : '';
+}
+
+function doRegenImage() {
+  const state = window._regenState;
+  const comment = document.getElementById('regen-comment').value.trim();
+
+  _setRegenBusy(true);
+
+  fetch('/api/social/regen-image', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({
+      campaign_id: state.campaignId,
+      post_dir: state.postName,
+      comment: comment,
+    })
+  })
+  .then(r => r.json())
+  .then(data => {
+    _setRegenBusy(false);
+    if (!data.ok) {
+      document.getElementById('regen-status').textContent = 'Fehler: ' + data.error;
+      return;
+    }
+    state.previewPath = data.preview_path;
+    // Topic anzeigen
+    if (data.topic_angle) {
+      document.getElementById('regen-topic').textContent = 'Thema: ' + data.topic_angle;
+    }
+    // Vorschau anzeigen
+    document.getElementById('regen-preview-img').src = data.preview_url + '?t=' + Date.now();
+    document.getElementById('regen-preview-section').classList.remove('hidden');
+    document.getElementById('regen-status').textContent = 'Fertig!';
+  })
+  .catch(err => {
+    _setRegenBusy(false);
+    document.getElementById('regen-status').textContent = 'Netzwerkfehler';
+  });
+}
+
+function doRegenImageAgain() {
+  const refine = document.getElementById('regen-refine-comment');
+  const mainComment = document.getElementById('regen-comment');
+  // Verfeinerung als neuen Kommentar nutzen falls vorhanden
+  if (refine && refine.value.trim()) {
+    mainComment.value = refine.value.trim();
+    refine.value = '';
+  }
+  doRegenImage();
+}
+
+function acceptRegenImage() {
+  const state = window._regenState;
+  if (!state.previewPath) {
+    document.getElementById('regen-accept-status').textContent = 'Kein Vorschaubild vorhanden';
+    return;
+  }
+
+  const acceptBtn = document.getElementById('regen-accept-btn');
+  const acceptStatus = document.getElementById('regen-accept-status');
+  if (acceptBtn) { acceptBtn.disabled = true; acceptBtn.classList.add('opacity-50'); }
+  if (acceptStatus) acceptStatus.textContent = 'Wird uebernommen...';
+
+  fetch('/api/social/regen-image-accept', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({
+      campaign_id: state.campaignId,
+      post_dir: state.postName,
+      preview_path: state.previewPath,
+    })
+  })
+  .then(r => r.json())
+  .then(data => {
+    if (acceptBtn) { acceptBtn.disabled = false; acceptBtn.classList.remove('opacity-50'); }
+    if (!data.ok) {
+      if (acceptStatus) acceptStatus.textContent = 'Fehler: ' + data.error;
+      return;
+    }
+    if (acceptStatus) acceptStatus.textContent = 'Uebernommen!';
+    // Modal schliessen und Post-Detail neu laden
+    setTimeout(() => {
+      closeRegenImageModal();
+      // Bilder im Hintergrund aktualisieren
+      const ts = Date.now();
+      document.querySelectorAll('#modal-content img[src*="/media/social/"]').forEach(img => {
+        img.src = img.src.split('?')[0] + '?t=' + ts;
+      });
+      // Partial komplett neu laden um aktuelles Bild zu zeigen
+      fetch('/partials/social-post/' + state.campaignId + '/' + state.postName)
+        .then(r => r.text())
+        .then(html => {
+          if (typeof setModalHtml === 'function') {
+            setModalHtml(html);
+          }
+        });
+    }, 500);
+  })
+  .catch(() => {
+    if (acceptBtn) { acceptBtn.disabled = false; acceptBtn.classList.remove('opacity-50'); }
+    if (acceptStatus) acceptStatus.textContent = 'Netzwerkfehler';
+  });
+}
+</script>

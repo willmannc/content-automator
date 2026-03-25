@@ -1,0 +1,799 @@
+{% extends "base.html" %}
+{% set active_page = "social" %}
+{% block title %}Kampagne: {{ campaign.folder }}{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+
+  <!-- Breadcrumb + Header -->
+  <div>
+    <a href="/social" class="text-sm text-gray-500 hover:text-gray-700">&larr; Social Media</a>
+    <div class="mt-2 flex items-start justify-between">
+      <div>
+        <h1 class="text-xl font-bold">
+          {{ campaign.topic.title if campaign.topic is mapping else (campaign.topic or campaign.folder) }}
+        </h1>
+        <div class="flex items-center space-x-2 mt-1">
+          {% if campaign.platform %}
+          <span class="text-xs px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 font-medium capitalize">
+            {{ campaign.platform }}
+          </span>
+          {% endif %}
+          {% if campaign.source == 'newsletter' or (campaign.topic is mapping and campaign.topic.source == 'newsletter') %}
+          <span class="text-xs px-2 py-0.5 rounded-full bg-purple-100 text-purple-700 font-medium">
+            Newsletter
+          </span>
+          {% endif %}
+          {% if campaign.status %}
+          <span class="text-xs px-2 py-0.5 rounded-full font-medium
+                       {% if campaign.status == 'completed' %}bg-green-100 text-green-700
+                       {% elif campaign.status == 'pending_review' %}bg-amber-100 text-amber-700
+                       {% elif campaign.status == 'generated' %}bg-teal-100 text-teal-700
+                       {% elif campaign.status == 'generating' %}bg-blue-100 text-blue-700
+                       {% else %}bg-gray-100 text-gray-600{% endif %}">
+            {{ campaign.status }}
+          </span>
+          {% endif %}
+          <span class="text-xs text-gray-400 font-mono">{{ campaign.folder }}</span>
+        </div>
+        {% if campaign.topic is mapping and campaign.topic.description %}
+        <p class="text-sm text-gray-600 mt-1 max-w-2xl">{{ campaign.topic.description }}</p>
+        {% endif %}
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="flex space-x-2 flex-shrink-0">
+        {% if campaign.status == 'pending_review' and review and review.all_reviewed and review.approved > 0 %}
+        <button onclick="openScheduleModal()"
+                class="px-3 py-1.5 text-sm bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 font-medium">
+          {{ review.approved }} Posts schedulen
+        </button>
+        {% endif %}
+        {% if campaign.platform in ('instagram', 'both') or not campaign.platform %}
+        <button onclick="runScript('publish-instagram', '{{ campaign.folder }}')"
+                class="px-3 py-1.5 text-sm bg-gradient-to-r from-purple-500 to-pink-500 text-white rounded-lg hover:from-purple-600 hover:to-pink-600 font-medium">
+          Instagram posten
+        </button>
+        {% endif %}
+        {% if campaign.platform in ('linkedin', 'both') or not campaign.platform %}
+        <button onclick="runScript('publish-linkedin', '{{ campaign.folder }}')"
+                class="px-3 py-1.5 text-sm bg-blue-700 text-white rounded-lg hover:bg-blue-800 font-medium">
+          LinkedIn posten
+        </button>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Review Banner -->
+  {% if campaign.status == 'pending_review' and review %}
+  <div class="bg-amber-50 border border-amber-200 rounded-lg p-4">
+    <div class="flex items-center justify-between">
+      <div class="flex items-center space-x-3">
+        <div class="flex-shrink-0 w-2 h-2 rounded-full bg-amber-400 animate-pulse"></div>
+        <div>
+          <p class="text-sm font-medium text-amber-800">
+            Diese Newsletter-Campaign wartet auf Review
+          </p>
+          <p class="text-xs text-amber-600 mt-0.5">
+            {{ review.total }} Posts insgesamt
+            {% if review.approved > 0 %} &middot; {{ review.approved }} genehmigt{% endif %}
+            {% if review.rejected > 0 %} &middot; {{ review.rejected }} abgelehnt{% endif %}
+            {% if review.generated > 0 %} &middot; {{ review.generated }} offen{% endif %}
+          </p>
+        </div>
+      </div>
+      {% if review.generated > 0 %}
+      <button onclick="approveAllPosts()"
+              class="px-3 py-1.5 text-xs bg-green-600 text-white rounded-lg hover:bg-green-700 font-medium">
+        Alle genehmigen
+      </button>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Posts -->
+  {% if campaign.posts %}
+  <div>
+    <h2 class="text-base font-semibold mb-3 text-gray-700">Posts ({{ campaign.posts | length }})</h2>
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4" id="posts-grid">
+      {% for post in campaign.posts %}
+      <div class="bg-white rounded-lg shadow-sm border overflow-hidden" id="post-card-{{ post.post_name }}">
+        <!-- Thumbnail -->
+        <div class="aspect-square bg-gray-100 relative cursor-pointer"
+             onclick="openPost('{{ campaign.folder }}', '{{ post.post_name }}')">
+          {% if post.thumbnail %}
+          <img src="/media/social/{{ post.thumbnail }}"
+               alt="Post Vorschau"
+               class="w-full h-full object-cover">
+          {% else %}
+          <div class="w-full h-full flex items-center justify-center text-gray-400">
+            <svg class="w-12 h-12" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                    d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+            </svg>
+          </div>
+          {% endif %}
+          {% if post.has_video %}
+          <div class="absolute bottom-2 right-2 bg-black bg-opacity-60 rounded px-1.5 py-0.5 text-white text-xs">
+            &#9654; Reel
+          </div>
+          {% endif %}
+          <!-- Platform Badge -->
+          {% if post.platform %}
+          <div class="absolute top-2 left-2 px-2 py-0.5 rounded text-xs font-medium
+                      {% if post.platform == 'linkedin' %}bg-blue-700 text-white
+                      {% else %}bg-gradient-to-r from-purple-500 to-pink-500 text-white{% endif %}">
+            {{ post.platform | capitalize }}
+          </div>
+          {% endif %}
+          <!-- Hover Overlay -->
+          <div class="absolute inset-0 bg-black bg-opacity-0 hover:bg-opacity-20 transition-all flex items-center justify-center">
+            <span class="opacity-0 hover:opacity-100 text-white text-sm font-medium bg-black bg-opacity-50 px-3 py-1 rounded">
+              Bearbeiten
+            </span>
+          </div>
+        </div>
+
+        <!-- Post Info -->
+        <div class="p-3">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-xs font-mono text-gray-500">{{ post.post_name }}</span>
+            {% if post.post_type %}
+            <span class="text-xs px-1.5 py-0.5 bg-gray-100 text-gray-600 rounded">
+              {{ post.post_type }}
+            </span>
+            {% endif %}
+          </div>
+          {% if post.scheduled_at %}
+          <div class="text-xs text-gray-400">&#128197; {{ post.scheduled_at[:16] }}</div>
+          {% endif %}
+          <div class="flex items-center justify-between mt-2">
+            {% if post.status %}
+            <span class="text-xs px-2 py-0.5 rounded-full font-medium
+                         {% if post.status in ('posted', 'published') %}bg-green-100 text-green-700
+                         {% elif post.status == 'approved' %}bg-green-100 text-green-700
+                         {% elif post.status == 'scheduled' %}bg-blue-100 text-blue-700
+                         {% elif post.status == 'rejected' %}bg-red-100 text-red-700
+                         {% elif post.status == 'failed' %}bg-red-100 text-red-700
+                         {% else %}bg-gray-100 text-gray-600{% endif %}">
+              {{ post.status }}
+            </span>
+            {% endif %}
+
+            <!-- Quick-Review Buttons (nur bei pending_review Campaign) -->
+            {% if campaign.status == 'pending_review' and post.status in ('generated', 'text_generated', 'text_approved') %}
+            <div class="flex items-center space-x-1">
+              <button onclick="event.stopPropagation(); quickApprove('{{ campaign.folder }}', '{{ post.post_name }}')"
+                      class="text-xs px-2 py-0.5 bg-green-50 text-green-700 rounded hover:bg-green-100 font-medium"
+                      title="Genehmigen">&#10003;</button>
+              <button onclick="event.stopPropagation(); quickReject('{{ campaign.folder }}', '{{ post.post_name }}')"
+                      class="text-xs px-2 py-0.5 bg-red-50 text-red-700 rounded hover:bg-red-100 font-medium"
+                      title="Ablehnen">&#10005;</button>
+              <button onclick="openPost('{{ campaign.folder }}', '{{ post.post_name }}')"
+                      class="text-xs text-blue-600 hover:text-blue-800 font-medium">
+                Details &rarr;
+              </button>
+            </div>
+            {% else %}
+            <button onclick="openPost('{{ campaign.folder }}', '{{ post.post_name }}')"
+                    class="text-xs text-blue-600 hover:text-blue-800 font-medium">
+              Details &rarr;
+            </button>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% else %}
+  <div class="bg-white rounded-lg border p-8 text-center text-gray-400">
+    Keine Posts in dieser Kampagne gefunden.
+  </div>
+  {% endif %}
+
+  <!-- Script Output Panel (initially hidden) -->
+  <div id="script-panel" class="hidden bg-gray-900 rounded-lg p-4">
+    <div class="flex items-center justify-between mb-2">
+      <span class="text-sm font-medium text-gray-300" id="script-title">Script laeuft...</span>
+      <button onclick="cancelScript()" class="text-xs text-red-400 hover:text-red-300">Abbrechen</button>
+    </div>
+    <pre id="script-output" class="log-pre text-green-400 overflow-x-auto max-h-96 overflow-y-auto whitespace-pre-wrap"></pre>
+  </div>
+
+</div>
+
+<!-- Post-Detail Modal -->
+<div id="post-modal" class="fixed inset-0 z-50 hidden">
+  <div class="absolute inset-0 bg-black bg-opacity-60" onclick="closePost()"></div>
+  <div class="relative z-10 flex items-center justify-center min-h-screen p-4">
+    <div class="bg-white rounded-xl shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col">
+      <!-- Modal Header -->
+      <div class="flex items-center justify-between p-4 border-b flex-shrink-0">
+        <h2 class="font-semibold text-gray-800" id="modal-title">Post Details</h2>
+        <button onclick="closePost()" class="text-gray-400 hover:text-gray-600 text-xl leading-none">&times;</button>
+      </div>
+      <!-- Modal Content (HTMX geladen) -->
+      <div id="modal-content" class="overflow-y-auto flex-1 p-4">
+        <div class="flex items-center justify-center h-32 text-gray-400">Ladt...</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Schedule Modal -->
+<div id="schedule-modal" class="fixed inset-0 z-50 hidden">
+  <div class="absolute inset-0 bg-black bg-opacity-60" onclick="closeScheduleModal()"></div>
+  <div class="relative z-10 flex items-center justify-center min-h-screen p-4">
+    <div class="bg-white rounded-xl shadow-2xl w-full max-w-5xl max-h-[90vh] flex flex-col">
+      <div class="flex items-center justify-between p-4 border-b flex-shrink-0">
+        <h2 class="font-semibold text-gray-800">Posts schedulen <span class="text-xs text-gray-400 font-normal">v3</span></h2>
+        <button onclick="closeScheduleModal()" class="text-gray-400 hover:text-gray-600 text-xl leading-none">&times;</button>
+      </div>
+      <div class="p-4 space-y-4 overflow-y-auto flex-1" id="schedule-content">
+
+        <!-- Auto-Beste-Zeit Toggle -->
+        <div class="flex items-center justify-between bg-emerald-50 border border-emerald-200 rounded-lg px-4 py-3">
+          <p class="text-sm text-gray-700">
+            Datum und Uhrzeit fuer die genehmigten Posts festlegen:
+          </p>
+          <label class="flex items-center space-x-2 cursor-pointer select-none bg-white border border-emerald-300 rounded-lg px-3 py-1.5">
+            <input type="checkbox" id="auto-best-time" checked
+                   onchange="toggleAutoBestTime()"
+                   class="w-4 h-4 rounded border-gray-300 text-emerald-600 focus:ring-emerald-500">
+            <span class="text-sm font-semibold text-emerald-700">Beste Zeit</span>
+          </label>
+        </div>
+
+        <!-- Mini-Kalender -->
+        <div id="schedule-calendar" class="bg-gray-50 rounded-lg border p-5">
+          <div class="flex items-center justify-between mb-4">
+            <button onclick="calNavMonth(-1)" class="text-gray-500 hover:text-gray-700 px-4 py-1 rounded hover:bg-gray-200 text-lg font-bold">&larr;</button>
+            <span id="cal-month-label" class="text-lg font-bold text-gray-700"></span>
+            <button onclick="calNavMonth(1)" class="text-gray-500 hover:text-gray-700 px-4 py-1 rounded hover:bg-gray-200 text-lg font-bold">&rarr;</button>
+          </div>
+          <div class="grid grid-cols-7 gap-1 text-center">
+            <div class="text-gray-500 font-bold text-sm py-2">Mo</div>
+            <div class="text-gray-500 font-bold text-sm py-2">Di</div>
+            <div class="text-gray-500 font-bold text-sm py-2">Mi</div>
+            <div class="text-gray-500 font-bold text-sm py-2">Do</div>
+            <div class="text-gray-500 font-bold text-sm py-2">Fr</div>
+            <div class="text-gray-500 font-bold text-sm py-2">Sa</div>
+            <div class="text-gray-500 font-bold text-sm py-2">So</div>
+          </div>
+          <div id="cal-days" class="grid grid-cols-7 gap-1 text-center"></div>
+          <!-- Legende -->
+          <div class="flex items-center space-x-6 mt-4 text-sm text-gray-600">
+            <span class="flex items-center space-x-2"><span style="width:12px;height:12px;border-radius:50%;background:#a78bfa;display:inline-block"></span><span>Instagram</span></span>
+            <span class="flex items-center space-x-2"><span style="width:12px;height:12px;border-radius:50%;background:#60a5fa;display:inline-block"></span><span>LinkedIn</span></span>
+            <span class="flex items-center space-x-2"><span style="width:12px;height:12px;border-radius:50%;background:#34d399;display:inline-block"></span><span>Neu geplant</span></span>
+          </div>
+        </div>
+
+        <!-- Post-Eintraege -->
+        <div id="schedule-entries" class="space-y-3">
+          <!-- Wird dynamisch gefuellt -->
+        </div>
+        <div class="flex justify-end space-x-2 pt-2">
+          <button onclick="closeScheduleModal()"
+                  class="px-3 py-1.5 text-sm text-gray-600 border rounded-lg hover:bg-gray-50">
+            Abbrechen
+          </button>
+          <button onclick="submitSchedule()"
+                  class="px-3 py-1.5 text-sm bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 font-medium">
+            Schedulen
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const CAMPAIGN_ID = '{{ campaign.folder }}';
+let currentJobId = null;
+let eventSource = null;
+
+function openPost(campaignId, postName) {
+  document.getElementById('modal-title').textContent = postName;
+  document.getElementById('modal-content').innerHTML = '<div class="flex items-center justify-center h-32 text-gray-400">Ladt...</div>';
+  document.getElementById('post-modal').classList.remove('hidden');
+  document.body.style.overflow = 'hidden';
+
+  fetch(`/partials/social-post/${campaignId}/${postName}`)
+    .then(r => r.text())
+    .then(html => {
+      const container = document.getElementById('modal-content');
+      container.innerHTML = html;
+      // innerHTML fuehrt <script>-Tags nicht aus - manuell nachladen
+      container.querySelectorAll('script').forEach(oldScript => {
+        const newScript = document.createElement('script');
+        newScript.textContent = oldScript.textContent;
+        oldScript.parentNode.replaceChild(newScript, oldScript);
+      });
+    });
+}
+
+function closePost() {
+  document.getElementById('post-modal').classList.add('hidden');
+  document.body.style.overflow = '';
+}
+
+// ESC schliesst Modals
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    closePost();
+    closeScheduleModal();
+  }
+});
+
+// ── Script Runner ──
+
+function runScript(action, campaignId) {
+  const panel = document.getElementById('script-panel');
+  const output = document.getElementById('script-output');
+  const title = document.getElementById('script-title');
+
+  panel.classList.remove('hidden');
+  output.textContent = '';
+  title.textContent = action + ' laeuft...';
+
+  if (eventSource) eventSource.close();
+
+  fetch('/api/social/run-script', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({action, campaign_id: campaignId})
+  })
+  .then(r => r.json())
+  .then(data => {
+    if (!data.ok) { output.textContent = 'Fehler: ' + data.error; return; }
+    currentJobId = data.job_id;
+    eventSource = new EventSource(`/api/social/script-output/${data.job_id}`);
+    eventSource.onmessage = e => {
+      if (e.data.startsWith('[DONE')) {
+        title.textContent = action + ' abgeschlossen.';
+        eventSource.close();
+      } else if (e.data.startsWith('[ERROR')) {
+        title.textContent = 'Fehler!';
+        output.textContent += e.data + '\n';
+        eventSource.close();
+      } else {
+        output.textContent += e.data + '\n';
+        output.scrollTop = output.scrollHeight;
+      }
+    };
+  });
+}
+
+function cancelScript() {
+  if (currentJobId) {
+    fetch(`/api/social/script/${currentJobId}`, {method: 'DELETE'});
+    if (eventSource) eventSource.close();
+    document.getElementById('script-title').textContent = 'Abgebrochen.';
+    currentJobId = null;
+  }
+}
+
+// ── Review Actions ──
+
+function quickApprove(campaignId, postName) {
+  fetch('/api/social/approve-post', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({campaign_id: campaignId, post_name: postName})
+  })
+  .then(r => r.json())
+  .then(data => {
+    if (data.ok) {
+      updatePostStatus(postName, 'approved');
+    }
+  });
+}
+
+function quickReject(campaignId, postName) {
+  const feedback = prompt('Feedback (optional):');
+  if (feedback === null) return; // User cancelled
+
+  fetch('/api/social/reject-post', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({campaign_id: campaignId, post_name: postName, feedback: feedback})
+  })
+  .then(r => r.json())
+  .then(data => {
+    if (data.ok) {
+      updatePostStatus(postName, 'rejected');
+    }
+  });
+}
+
+function approveAllPosts() {
+  if (!confirm('Alle offenen Posts genehmigen?')) return;
+
+  const cards = document.querySelectorAll('[id^="post-card-"]');
+  cards.forEach(card => {
+    const postName = card.id.replace('post-card-', '');
+    const statusBadge = card.querySelector('.rounded-full');
+    if (statusBadge && statusBadge.textContent.trim() === 'generated') {
+      quickApprove(CAMPAIGN_ID, postName);
+    }
+  });
+}
+
+function updatePostStatus(postName, newStatus) {
+  const card = document.getElementById('post-card-' + postName);
+  if (!card) return;
+
+  // Status-Badge aktualisieren
+  const badge = card.querySelector('.rounded-full');
+  if (badge) {
+    badge.textContent = newStatus;
+    badge.className = 'text-xs px-2 py-0.5 rounded-full font-medium';
+    if (newStatus === 'approved') {
+      badge.classList.add('bg-green-100', 'text-green-700');
+    } else if (newStatus === 'rejected') {
+      badge.classList.add('bg-red-100', 'text-red-700');
+    } else if (newStatus === 'scheduled') {
+      badge.classList.add('bg-blue-100', 'text-blue-700');
+    }
+  }
+
+  // Quick-Review Buttons entfernen
+  const btnContainer = card.querySelector('.flex.items-center.space-x-1');
+  if (btnContainer) {
+    btnContainer.innerHTML = `<button onclick="openPost('${CAMPAIGN_ID}', '${postName}')" class="text-xs text-blue-600 hover:text-blue-800 font-medium">Details &rarr;</button>`;
+  }
+}
+
+// ── Scheduling mit Kalender ──
+
+// Globaler State fuer Kalender
+let calMonth = new Date().getMonth();
+let calYear = new Date().getFullYear();
+let scheduledByDate = {};  // { 'YYYY-MM-DD': [{platform, type, time}] }
+let newPostsByDate = {};   // { 'YYYY-MM-DD': [{platform, postName}] }
+
+function openScheduleModal() {
+  const entries = document.getElementById('schedule-entries');
+  entries.innerHTML = '<p class="text-sm text-gray-400">Lade bestehende Planung...</p>';
+  document.getElementById('schedule-modal').classList.remove('hidden');
+
+  // Kalender auf aktuellen Monat setzen
+  const now = new Date();
+  calMonth = now.getMonth();
+  calYear = now.getFullYear();
+
+  fetch('/api/social/scheduled-posts')
+    .then(r => {
+      console.log('[Kalender v3] API Status:', r.status);
+      return r.json();
+    })
+    .then(existingPosts => {
+      console.log('[Kalender v3] Scheduled Posts geladen:', existingPosts.length);
+      // Belegte Tage sammeln
+      scheduledByDate = {};
+      const occupied = {};
+      existingPosts.forEach(p => {
+        if (!p.scheduled_at) return;
+        const dateKey = p.scheduled_at.slice(0, 10);
+        const timeStr = p.scheduled_at.slice(11, 16);
+        if (!scheduledByDate[dateKey]) scheduledByDate[dateKey] = [];
+        scheduledByDate[dateKey].push({
+          platform: p.platform,
+          type: p.post_type || '',
+          time: timeStr,
+          name: p.platform_name
+        });
+        const key = p.platform + ':' + dateKey;
+        occupied[key] = (occupied[key] || 0) + 1;
+      });
+      console.log('[Kalender v3] scheduledByDate:', JSON.stringify(scheduledByDate));
+
+      // Genehmigte Posts sammeln + smarte Slots zuweisen
+      const cards = document.querySelectorAll('[id^="post-card-"]');
+      let idx = 0;
+      entries.innerHTML = '';
+      newPostsByDate = {};
+
+      const autoBest = document.getElementById('auto-best-time').checked;
+
+      cards.forEach(card => {
+        const postName = card.id.replace('post-card-', '');
+        const badge = card.querySelector('.rounded-full');
+        if (!badge || badge.textContent.trim() !== 'approved') return;
+
+        let platform = 'instagram';
+        if (postName.includes('linkedin')) platform = 'linkedin';
+
+        let dateStr = '', timeStr = '';
+
+        if (autoBest) {
+          const slot = findBestSlot(platform, idx, occupied);
+          dateStr = slot.date;
+          timeStr = slot.time;
+          occupied[platform + ':' + dateStr] = 1;
+        } else {
+          const tmrw = new Date();
+          tmrw.setDate(tmrw.getDate() + 1 + idx);
+          dateStr = fmtDate(tmrw);
+          timeStr = '09:00';
+        }
+
+        // Neue Posts im Kalender tracken
+        if (!newPostsByDate[dateStr]) newPostsByDate[dateStr] = [];
+        newPostsByDate[dateStr].push({platform, postName});
+
+        const pClass = platform === 'linkedin' ? 'bg-blue-100 text-blue-700' : 'bg-purple-100 text-purple-700';
+        entries.innerHTML += `
+          <div class="flex items-center space-x-3 text-sm" data-post="${postName}" data-platform="${platform}">
+            <span class="px-2 py-0.5 rounded text-xs font-medium ${pClass}">${platform}</span>
+            <span class="flex-1 text-gray-700 truncate">${postName.replace(/post_\d+_/, '').replaceAll('_', ' ')}</span>
+            <input type="date" value="${dateStr}" onchange="onScheduleDateChange()" class="schedule-date text-xs border rounded px-2 py-1">
+            <input type="time" value="${timeStr}" class="schedule-time text-xs border rounded px-2 py-1">
+          </div>`;
+        idx++;
+      });
+
+      if (idx === 0) {
+        entries.innerHTML = '<p class="text-sm text-gray-500">Keine genehmigten Posts zum Schedulen.</p>';
+      }
+
+      renderCalendar();
+    })
+    .catch(err => {
+      console.error('[Kalender v3] Fetch fehlgeschlagen:', err);
+      scheduledByDate = {};
+      newPostsByDate = {};
+      entries.innerHTML = '';
+      _fillScheduleEntriesFallback(entries);
+      renderCalendar();
+    });
+}
+
+function _getBestTimes(platform, dayOfWeek) {
+  // dayOfWeek: 0=So, 6=Sa
+  const isWeekend = (dayOfWeek === 0 || dayOfWeek === 6);
+  if (platform === 'linkedin') {
+    return isWeekend ? ['09:00', '10:30', '07:30'] : ['10:00', '08:30', '12:00'];
+  } else {
+    return isWeekend ? ['10:00', '17:00', '14:00'] : ['10:00', '13:00', '17:00'];
+  }
+}
+
+function findBestSlot(platform, idx, occupied) {
+  const now = new Date();
+  now.setDate(now.getDate() + 1);
+
+  for (let dayOff = 0; dayOff < 42; dayOff++) {
+    const candidate = new Date(now);
+    candidate.setDate(candidate.getDate() + dayOff);
+    const dow = candidate.getDay();
+    const bestTimes = _getBestTimes(platform, dow);
+
+    const dStr = fmtDate(candidate);
+    const key = platform + ':' + dStr;
+    if (occupied[key]) continue;
+
+    return {date: dStr, time: bestTimes[idx % bestTimes.length]};
+  }
+  // Fallback
+  const fb = new Date(now);
+  fb.setDate(fb.getDate() + idx);
+  return {date: fmtDate(fb), time: bestTimes[idx % bestTimes.length]};
+}
+
+function fmtDate(d) {
+  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+}
+
+function toggleAutoBestTime() {
+  // Neu berechnen
+  openScheduleModal();
+}
+
+function onScheduleDateChange() {
+  // Neue Posts-Zuordnung aktualisieren
+  newPostsByDate = {};
+  document.querySelectorAll('#schedule-entries [data-post]').forEach(entry => {
+    const dateStr = entry.querySelector('.schedule-date').value;
+    const platform = entry.dataset.platform;
+    const postName = entry.dataset.post;
+    if (!newPostsByDate[dateStr]) newPostsByDate[dateStr] = [];
+    newPostsByDate[dateStr].push({platform, postName});
+  });
+  renderCalendar();
+}
+
+// ── Kalender-Rendering ──
+
+function calNavMonth(delta) {
+  calMonth += delta;
+  if (calMonth > 11) { calMonth = 0; calYear++; }
+  if (calMonth < 0) { calMonth = 11; calYear--; }
+  renderCalendar();
+}
+
+function renderCalendar() {
+  const monthNames = ['Januar','Februar','M\u00e4rz','April','Mai','Juni',
+                      'Juli','August','September','Oktober','November','Dezember'];
+  document.getElementById('cal-month-label').textContent = monthNames[calMonth] + ' ' + calYear;
+
+  const container = document.getElementById('cal-days');
+  container.innerHTML = '';
+
+  const firstDay = new Date(calYear, calMonth, 1);
+  let startDow = firstDay.getDay(); // 0=So
+  startDow = startDow === 0 ? 6 : startDow - 1; // Mo=0
+
+  const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+  const today = fmtDate(new Date());
+
+  // Leere Zellen vor dem 1.
+  for (let i = 0; i < startDow; i++) {
+    const empty = document.createElement('div');
+    container.appendChild(empty);
+  }
+
+  for (let day = 1; day <= daysInMonth; day++) {
+    const dateStr = calYear + '-' + String(calMonth+1).padStart(2,'0') + '-' + String(day).padStart(2,'0');
+    const dow = (startDow + day - 1) % 7; // 0=Mo..6=So
+    const isWeekend = dow >= 5;
+    const isToday = dateStr === today;
+    const isPast = dateStr < today;
+
+    const existing = scheduledByDate[dateStr] || [];
+    const newPosts = newPostsByDate[dateStr] || [];
+
+    const hasIG = existing.some(e => e.platform === 'instagram');
+    const hasLI = existing.some(e => e.platform === 'linkedin');
+    const hasNew = newPosts.length > 0;
+
+    // Zelle erstellen
+    const cell = document.createElement('div');
+    cell.style.cssText = 'padding:6px 2px;border-radius:6px;cursor:default;min-height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:14px;';
+
+    if (isPast) {
+      cell.style.color = '#d1d5db';
+    } else if (isToday) {
+      cell.style.fontWeight = 'bold';
+      cell.style.color = '#047857';
+      cell.style.background = '#ecfdf5';
+      cell.style.outline = '2px solid #34d399';
+      cell.style.outlineOffset = '-2px';
+    } else if (isWeekend) {
+      cell.style.color = '#6b7280';
+    } else {
+      cell.style.color = '#374151';
+    }
+
+    // Hintergrund fuer Posts
+    if (!isPast) {
+      if (hasNew) cell.style.background = '#ecfdf5';
+      else if (hasIG || hasLI) cell.style.background = '#fffbeb';
+    }
+
+    // Tooltip
+    if (existing.length > 0 || newPosts.length > 0) {
+      const parts = [];
+      existing.forEach(e => parts.push((e.platform_name || e.name || e.platform) + ' ' + e.time));
+      newPosts.forEach(n => parts.push((n.platform === 'linkedin' ? 'LinkedIn' : 'Instagram') + ' (neu)'));
+      cell.title = parts.join(', ');
+    }
+
+    // Tag-Nummer
+    const dayNum = document.createElement('span');
+    dayNum.textContent = day;
+    cell.appendChild(dayNum);
+
+    // Dots fuer belegte Plattformen
+    if (hasIG || hasLI || hasNew) {
+      const dotRow = document.createElement('div');
+      dotRow.style.cssText = 'display:flex;justify-content:center;gap:3px;margin-top:4px;';
+
+      if (hasIG) {
+        const dot = document.createElement('span');
+        dot.style.cssText = 'width:10px;height:10px;border-radius:50%;background:#a78bfa;display:block;';
+        dotRow.appendChild(dot);
+      }
+      if (hasLI) {
+        const dot = document.createElement('span');
+        dot.style.cssText = 'width:10px;height:10px;border-radius:50%;background:#60a5fa;display:block;';
+        dotRow.appendChild(dot);
+      }
+      if (hasNew) {
+        const dot = document.createElement('span');
+        dot.style.cssText = 'width:10px;height:10px;border-radius:50%;background:#34d399;display:block;';
+        dotRow.appendChild(dot);
+      }
+      cell.appendChild(dotRow);
+    }
+
+    container.appendChild(cell);
+  }
+}
+
+function _fillScheduleEntriesFallback(entries) {
+  const cards = document.querySelectorAll('[id^="post-card-"]');
+  let idx = 0;
+  const now = new Date();
+  now.setDate(now.getDate() + 1);
+
+  cards.forEach(card => {
+    const postName = card.id.replace('post-card-', '');
+    const badge = card.querySelector('.rounded-full');
+    if (!badge || badge.textContent.trim() !== 'approved') return;
+
+    let platform = 'instagram';
+    if (postName.includes('linkedin')) platform = 'linkedin';
+
+    const suggested = new Date(now);
+    suggested.setDate(suggested.getDate() + idx);
+    const dateStr = fmtDate(suggested);
+    const times = _getBestTimes(platform, suggested.getDay());
+    const timeStr = times[0];
+    const pClass = platform === 'linkedin' ? 'bg-blue-100 text-blue-700' : 'bg-purple-100 text-purple-700';
+
+    if (!newPostsByDate[dateStr]) newPostsByDate[dateStr] = [];
+    newPostsByDate[dateStr].push({platform, postName});
+
+    entries.innerHTML += `
+      <div class="flex items-center space-x-3 text-sm" data-post="${postName}" data-platform="${platform}">
+        <span class="px-2 py-0.5 rounded text-xs font-medium ${pClass}">${platform}</span>
+        <span class="flex-1 text-gray-700 truncate">${postName.replace(/post_\\d+_/, '').replaceAll('_', ' ')}</span>
+        <input type="date" value="${dateStr}" onchange="onScheduleDateChange()" class="schedule-date text-xs border rounded px-2 py-1">
+        <input type="time" value="${timeStr}" class="schedule-time text-xs border rounded px-2 py-1">
+      </div>`;
+    idx++;
+  });
+
+  if (idx === 0) {
+    entries.innerHTML = '<p class="text-sm text-gray-500">Keine genehmigten Posts zum Schedulen.</p>';
+  }
+}
+
+function closeScheduleModal() {
+  document.getElementById('schedule-modal').classList.add('hidden');
+}
+
+function submitSchedule() {
+  const entries = document.querySelectorAll('#schedule-entries [data-post]');
+  const promises = [];
+
+  entries.forEach(entry => {
+    const postName = entry.dataset.post;
+    const platform = entry.dataset.platform;
+    const date = entry.querySelector('.schedule-date').value;
+    const time = entry.querySelector('.schedule-time').value;
+    const scheduledAt = `${date}T${time}:00`;
+
+    promises.push(
+      fetch('/api/social/schedule-post', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+          campaign_id: CAMPAIGN_ID,
+          post_name: postName,
+          platform: platform,
+          scheduled_at: scheduledAt
+        })
+      }).then(r => r.json())
+    );
+  });
+
+  Promise.all(promises).then(results => {
+    const ok = results.filter(r => r.ok).length;
+    closeScheduleModal();
+
+    // Post-Status aktualisieren
+    entries.forEach(entry => {
+      updatePostStatus(entry.dataset.post, 'scheduled');
+    });
+
+    alert(`${ok} von ${results.length} Posts geplant.`);
+  });
+}
+</script>
+{% endblock %}

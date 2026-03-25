@@ -1,187 +1,635 @@
 {% extends "base.html" %}
 {% set active_page = "website" %}
-{% block title %}Website{% endblock %}
+
+{% block title %}Website-Content{% endblock %}
 
 {% block content %}
-<div class="space-y-6">
 
-  <h1 class="text-xl font-bold">Website Content</h1>
+{# ── Wiederverwendbare Macros ─────────────────────────────────── #}
 
-  <!-- Newsletter-Quellen -->
-  <div class="bg-white rounded-lg shadow">
-    <div class="px-4 py-3 border-b flex items-center justify-between">
-      <h2 class="font-semibold text-gray-800">Newsletter-Quellen</h2>
-      <button onclick="document.getElementById('add-source-modal').classList.remove('hidden')"
-              class="px-3 py-1.5 text-sm bg-slate-700 text-white rounded-lg hover:bg-slate-800">
-        + Quelle hinzufuegen
+{% macro spinner(id, text) %}
+<div id="{{ id }}" class="hidden mt-4">
+  <div class="flex items-center text-sm text-blue-600">
+    <svg class="animate-spin h-4 w-4 mr-2" viewBox="0 0 24 24">
+      <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" fill="none"/>
+      <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
+    </svg>
+    {{ text }}
+  </div>
+</div>
+{% endmacro %}
+
+{% macro upload_step(tab, n) %}
+<div class="wizard-step hidden" id="{{ tab }}-step-{{ n }}">
+  <div class="bg-white rounded-lg shadow p-6 max-w-2xl">
+    <h2 class="text-lg font-semibold mb-4">Quelldokumente hochladen</h2>
+    <p class="text-sm text-gray-500 mb-4">
+      PDF oder DOCX hochladen. Oder diesen Schritt ueberspringen, um Content aus dem Titel zu generieren.
+    </p>
+    <div class="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center hover:border-blue-400 transition cursor-pointer"
+         ondragover="event.preventDefault(); this.classList.add('border-blue-400','bg-blue-50')"
+         ondragleave="this.classList.remove('border-blue-400','bg-blue-50')"
+         ondrop="handleDrop(event, '{{ tab }}')"
+         onclick="document.getElementById('{{ tab }}-file-input').click()">
+      <svg class="mx-auto h-10 w-10 text-gray-400 mb-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+              d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
+      </svg>
+      <p class="text-sm text-gray-600">PDF oder DOCX hierher ziehen</p>
+      <p class="text-xs text-gray-400 mt-1">oder klicken zum Auswaehlen</p>
+      <input type="file" id="{{ tab }}-file-input" accept=".pdf,.docx,.doc,.txt" class="hidden"
+             onchange="handleFileSelect(this, '{{ tab }}')">
+    </div>
+    <div id="{{ tab }}-upload-result" class="hidden mt-4">
+      <div class="bg-green-50 border border-green-200 rounded p-3">
+        <p class="text-sm font-medium text-green-800">
+          <span id="{{ tab }}-upload-filename"></span> - <span id="{{ tab }}-upload-pages"></span> Seite(n)
+        </p>
+        <p class="text-xs text-green-600 mt-1"><span id="{{ tab }}-upload-chars"></span> Zeichen extrahiert</p>
+      </div>
+      <details class="mt-2">
+        <summary class="text-xs text-gray-500 cursor-pointer">Extrahierter Text anzeigen</summary>
+        <pre id="{{ tab }}-upload-text" class="mt-2 bg-gray-50 rounded p-3 text-xs max-h-60 overflow-y-auto whitespace-pre-wrap"></pre>
+      </details>
+    </div>
+    {{ spinner(tab ~ '-upload-loading', 'Dokument wird verarbeitet...') }}
+    <div class="flex justify-between mt-6">
+      <button onclick="prevStep('{{ tab }}')" class="text-gray-500 px-4 py-2 rounded text-sm hover:bg-gray-100">&larr; Zurueck</button>
+      <div class="space-x-2">
+        <button onclick="nextStep('{{ tab }}')" class="border border-gray-300 text-gray-700 px-4 py-2 rounded text-sm hover:bg-gray-50">Ueberspringen</button>
+        <button onclick="nextStep('{{ tab }}')" id="{{ tab }}-upload-next" class="bg-blue-600 text-white px-4 py-2 rounded text-sm hover:bg-blue-700 hidden">Weiter &rarr;</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endmacro %}
+
+{% macro content_step(tab, n, desc) %}
+<div class="wizard-step hidden" id="{{ tab }}-step-{{ n }}">
+  <div class="bg-white rounded-lg shadow p-6 max-w-2xl">
+    <h2 class="text-lg font-semibold mb-4">Content generieren</h2>
+    <p class="text-sm text-gray-500 mb-4">{{ desc }}</p>
+    <button onclick="generateContent('{{ tab }}')" id="{{ tab }}-gen-content-btn"
+            class="bg-blue-600 text-white px-4 py-2 rounded text-sm hover:bg-blue-700">Content generieren (AI)</button>
+    {{ spinner(tab ~ '-content-loading', 'Content wird generiert (kann 30-60s dauern)...') }}
+    <div id="{{ tab }}-content-preview" class="hidden mt-4">
+      <label class="block text-sm font-medium text-gray-700 mb-1">Vorschau (editierbar)</label>
+      <textarea id="{{ tab }}-content-html" rows="12" class="w-full border rounded px-3 py-2 text-xs font-mono"></textarea>
+      <p class="text-xs text-gray-400 mt-1" id="{{ tab }}-content-stats"></p>
+    </div>
+    <div class="flex justify-between mt-6">
+      <button onclick="prevStep('{{ tab }}')" class="text-gray-500 px-4 py-2 rounded text-sm hover:bg-gray-100">&larr; Zurueck</button>
+      <button onclick="nextStep('{{ tab }}')" id="{{ tab }}-content-next" class="bg-blue-600 text-white px-4 py-2 rounded text-sm hover:bg-blue-700 hidden">Weiter &rarr;</button>
+    </div>
+  </div>
+</div>
+{% endmacro %}
+
+{% macro image_step(tab, n) %}
+<div class="wizard-step hidden" id="{{ tab }}-step-{{ n }}">
+  <div class="bg-white rounded-lg shadow p-6 max-w-2xl">
+    <h2 class="text-lg font-semibold mb-4">Featured Image generieren</h2>
+    <div class="mb-4">
+      <label class="block text-sm font-medium text-gray-700 mb-1">Bild-Prompt</label>
+      <textarea id="{{ tab }}-image-prompt" rows="4"
+                class="w-full border rounded px-3 py-2 text-sm font-mono"
+                placeholder="Wird automatisch geladen..."></textarea>
+      <button onclick="loadImagePrompt('{{ tab }}')"
+              class="mt-1 text-xs text-blue-600 hover:underline">Prompt neu generieren</button>
+    </div>
+    <div class="flex gap-2 mb-2">
+      <button onclick="generateImage('{{ tab }}')" id="{{ tab }}-gen-image-btn"
+              class="bg-blue-600 text-white px-4 py-2 rounded text-sm hover:bg-blue-700">Bild generieren (AI)</button>
+    </div>
+    {{ spinner(tab ~ '-image-loading', 'Bild wird generiert und hochgeladen (kann 30-60s dauern)...') }}
+    <div id="{{ tab }}-image-preview" class="hidden mt-4">
+      <img id="{{ tab }}-image-url" src="" alt="" class="rounded shadow max-h-64">
+      <p class="text-xs text-gray-500 mt-2">Media-ID: <span id="{{ tab }}-media-id"></span></p>
+      <div class="flex gap-2 mt-3">
+        <button onclick="generateImage('{{ tab }}')"
+                class="border border-gray-300 text-gray-700 px-4 py-2 rounded text-sm hover:bg-gray-50">Neu generieren</button>
+        <button onclick="nextStep('{{ tab }}')"
+                class="bg-blue-600 text-white px-4 py-2 rounded text-sm hover:bg-blue-700">Bild uebernehmen &rarr;</button>
+      </div>
+    </div>
+    <div class="flex justify-between mt-6">
+      <button onclick="prevStep('{{ tab }}')" class="text-gray-500 px-4 py-2 rounded text-sm hover:bg-gray-100">&larr; Zurueck</button>
+      <button onclick="nextStep('{{ tab }}')" class="text-gray-400 text-sm hover:underline">Ohne Bild fortfahren</button>
+    </div>
+  </div>
+</div>
+{% endmacro %}
+
+{% macro seo_step(tab, n) %}
+<div class="wizard-step hidden" id="{{ tab }}-step-{{ n }}">
+  <div class="bg-white rounded-lg shadow p-6 max-w-2xl">
+    <h2 class="text-lg font-semibold mb-4">SEO-Daten generieren</h2>
+    <button onclick="generateSeo('{{ tab }}')" id="{{ tab }}-gen-seo-btn"
+            class="bg-blue-600 text-white px-4 py-2 rounded text-sm hover:bg-blue-700">SEO generieren (AI)</button>
+    {{ spinner(tab ~ '-seo-loading', 'SEO-Daten werden generiert...') }}
+    <div id="{{ tab }}-seo-fields" class="hidden mt-4 space-y-3">
+      <div>
+        <label class="block text-sm font-medium text-gray-700 mb-1">SEO-Titel</label>
+        <input type="text" id="{{ tab }}-seo-title" class="w-full border rounded px-3 py-2 text-sm">
+      </div>
+      <div>
+        <label class="block text-sm font-medium text-gray-700 mb-1">Meta-Description</label>
+        <textarea id="{{ tab }}-meta-description" rows="3" class="w-full border rounded px-3 py-2 text-sm"></textarea>
+        <p class="text-xs text-gray-400 mt-1"><span id="{{ tab }}-meta-chars">0</span>/160 Zeichen</p>
+      </div>
+      <div>
+        <label class="block text-sm font-medium text-gray-700 mb-1">Focus Keyword</label>
+        <input type="text" id="{{ tab }}-focus-keyword" class="w-full border rounded px-3 py-2 text-sm">
+      </div>
+    </div>
+    <div class="flex justify-between mt-6">
+      <button onclick="prevStep('{{ tab }}')" class="text-gray-500 px-4 py-2 rounded text-sm hover:bg-gray-100">&larr; Zurueck</button>
+      <button onclick="nextStep('{{ tab }}')" id="{{ tab }}-seo-next" class="bg-blue-600 text-white px-4 py-2 rounded text-sm hover:bg-blue-700 hidden">Weiter &rarr;</button>
+    </div>
+  </div>
+</div>
+{% endmacro %}
+
+{% macro create_step(tab, n, success_msg, reset_label) %}
+<div class="wizard-step hidden" id="{{ tab }}-step-{{ n }}">
+  <div class="bg-white rounded-lg shadow p-6 max-w-2xl">
+    <h2 class="text-lg font-semibold mb-4">Zusammenfassung & Erstellen</h2>
+    <div id="{{ tab }}-summary" class="space-y-2 text-sm mb-6"></div>
+    <button onclick="createDraft('{{ tab }}')" id="{{ tab }}-create-btn"
+            class="bg-green-600 text-white px-6 py-2 rounded text-sm hover:bg-green-700 font-medium">Draft erstellen</button>
+    {{ spinner(tab ~ '-create-loading', 'WordPress-Draft wird erstellt...') }}
+    <div id="{{ tab }}-create-result" class="hidden mt-4">
+      <div class="bg-green-50 border border-green-200 rounded p-4">
+        <p class="text-green-800 font-medium">{{ success_msg }}</p>
+        <p class="text-sm text-green-700 mt-1">
+          <a id="{{ tab }}-result-link" href="#" target="_blank" class="underline">Im WordPress oeffnen &rarr;</a>
+        </p>
+      </div>
+      <button onclick="resetWizard('{{ tab }}')" class="mt-3 text-sm text-blue-600 hover:underline">{{ reset_label }}</button>
+    </div>
+    <div class="flex justify-between mt-6">
+      <button onclick="prevStep('{{ tab }}')" class="text-gray-500 px-4 py-2 rounded text-sm hover:bg-gray-100">&larr; Zurueck</button>
+    </div>
+  </div>
+</div>
+{% endmacro %}
+
+{# ── Seiteninhalt ─────────────────────────────────────────────── #}
+
+<h1 class="text-2xl font-bold mb-4">Website-Content erstellen</h1>
+
+<!-- Tab-Navigation -->
+<div class="border-b border-gray-200 mb-6">
+  <nav class="flex space-x-6" id="tab-nav">
+    <button onclick="switchTab('sparte')" id="tab-btn-sparte"
+            class="pb-2 px-1 text-sm font-medium border-b-2 border-blue-600 text-blue-600">
+      Sparte
+    </button>
+    <button onclick="switchTab('page')" id="tab-btn-page"
+            class="pb-2 px-1 text-sm font-medium border-b-2 border-transparent text-gray-500 hover:text-gray-700">
+      Seite
+    </button>
+    <button onclick="switchTab('portfolio')" id="tab-btn-portfolio"
+            class="pb-2 px-1 text-sm font-medium border-b-2 border-transparent text-gray-500 hover:text-gray-700">
+      Portfolio
+    </button>
+    <button onclick="switchTab('post')" id="tab-btn-post"
+            class="pb-2 px-1 text-sm font-medium border-b-2 border-transparent text-gray-500 hover:text-gray-700">
+      Beitraege
+    </button>
+  </nav>
+</div>
+
+<!-- ═══════════════════ Tab: Sparte (Seite + Portfolios) ═══════════════════ -->
+<div id="tab-sparte" class="tab-content">
+
+  <div class="flex items-center mb-6 text-xs text-gray-400" id="progress-sparte">
+    <span class="step-dot active" data-step="1">1. Grundlagen</span>
+    <span class="mx-2">&rarr;</span>
+    <span class="step-dot" data-step="2">2. Dokumente</span>
+    <span class="mx-2">&rarr;</span>
+    <span class="step-dot" data-step="3">3. Content</span>
+    <span class="mx-2">&rarr;</span>
+    <span class="step-dot" data-step="4">4. Bild</span>
+    <span class="mx-2">&rarr;</span>
+    <span class="step-dot" data-step="5">5. SEO</span>
+    <span class="mx-2">&rarr;</span>
+    <span class="step-dot" data-step="6">6. Portfolio-PDF</span>
+    <span class="mx-2">&rarr;</span>
+    <span class="step-dot" data-step="7">7. Portfolios</span>
+    <span class="mx-2">&rarr;</span>
+    <span class="step-dot" data-step="8">8. Erstellen</span>
+  </div>
+
+  <!-- Step 1: Grundlagen -->
+  <div class="wizard-step" id="sparte-step-1">
+    <div class="bg-white rounded-lg shadow p-6 max-w-2xl">
+      <h2 class="text-lg font-semibold mb-4">Sparte: Grundlagen</h2>
+      <p class="text-xs text-gray-400 mb-4">Erstellt eine Spartenseite + zugehoerige Portfolio-Eintraege</p>
+      <div class="space-y-4">
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">Sparte / Titel *</label>
+          <input type="text" id="sparte-title" placeholder="z.B. Hausratversicherung Mannheim"
+                 class="w-full border rounded px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">Slug (optional)</label>
+          <input type="text" id="sparte-slug" placeholder="Wird aus Titel generiert"
+                 class="w-full border rounded px-3 py-2 text-sm">
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">Termin-URL</label>
+          <input type="text" id="sparte-termin-url" value="{{ brand_booking_url }}"
+                 class="w-full border rounded px-3 py-2 text-sm">
+        </div>
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Portfolio-Kategorie (Slug)</label>
+            <input type="text" id="sparte-portfolio-kategorie" placeholder="z.B. hausratversicherung"
+                   class="w-full border rounded px-3 py-2 text-sm">
+            <p class="text-xs text-gray-400 mt-1">Slug der Portfolio-Kategorie</p>
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Rechner-Page-ID (optional)</label>
+            <input type="text" id="sparte-rechner-id" placeholder="z.B. 12345"
+                   class="w-full border rounded px-3 py-2 text-sm">
+            <p class="text-xs text-gray-400 mt-1">WP-Page-ID des Vergleichsrechners</p>
+          </div>
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">Beschreibung (optional)</label>
+          <textarea id="sparte-description" rows="3" placeholder="Kurzbeschreibung der Sparte..."
+                    class="w-full border rounded px-3 py-2 text-sm"></textarea>
+        </div>
+        <div class="flex justify-end">
+          <button onclick="nextStep('sparte')"
+                  class="bg-blue-600 text-white px-4 py-2 rounded text-sm hover:bg-blue-700">
+            Weiter &rarr;
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  {{ upload_step('sparte', 2) }}
+  {{ content_step('sparte', 3, 'AI-Writer erstellt den Seiteninhalt aus dem hochgeladenen Dokument oder dem Titel.') }}
+  {{ image_step('sparte', 4) }}
+  {{ seo_step('sparte', 5) }}
+
+  <!-- Step 6: Portfolio-PDF hochladen (optional) -->
+  <div class="wizard-step hidden" id="sparte-step-6">
+    <div class="bg-white rounded-lg shadow p-6 max-w-2xl">
+      <h2 class="text-lg font-semibold mb-4">Portfolio-Quelldokument hochladen (optional)</h2>
+      <p class="text-sm text-gray-500 mb-4">
+        PDF mit Informationen zu den einzelnen Portfolio-Themen hochladen.
+        Wird fuer die Content-Generierung der Portfolio-Eintraege genutzt.
+        Ohne Upload wird der Spartenseite-Text als Grundlage verwendet.
+      </p>
+      <div class="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center hover:border-blue-400 transition cursor-pointer"
+           ondragover="event.preventDefault(); this.classList.add('border-blue-400','bg-blue-50')"
+           ondragleave="this.classList.remove('border-blue-400','bg-blue-50')"
+           ondrop="handlePortfolioPdfDrop(event)"
+           onclick="document.getElementById('sparte-portfolio-pdf-input').click()">
+        <svg class="mx-auto h-10 w-10 text-gray-400 mb-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
+        </svg>
+        <p class="text-sm text-gray-600">Portfolio-PDF hierher ziehen</p>
+        <p class="text-xs text-gray-400 mt-1">oder klicken zum Auswaehlen</p>
+        <input type="file" id="sparte-portfolio-pdf-input" accept=".pdf,.docx,.doc,.txt" class="hidden"
+               onchange="handlePortfolioPdfSelect(this)">
+      </div>
+      <div id="sparte-portfolio-pdf-result" class="hidden mt-4">
+        <div class="bg-green-50 border border-green-200 rounded p-3">
+          <p class="text-sm font-medium text-green-800">
+            <span id="sparte-portfolio-pdf-filename"></span> - <span id="sparte-portfolio-pdf-pages"></span> Seite(n)
+          </p>
+          <p class="text-xs text-green-600 mt-1"><span id="sparte-portfolio-pdf-chars"></span> Zeichen extrahiert</p>
+        </div>
+        <button onclick="extractPortfolioEntries()"
+                class="mt-3 bg-blue-600 text-white px-4 py-2 rounded text-sm hover:bg-blue-700">
+          Portfolio-Eintraege extrahieren (AI)
+        </button>
+        <div id="sparte-portfolio-extract-loading" class="hidden mt-2">
+          <div class="flex items-center text-sm text-blue-600">
+            <svg class="animate-spin h-4 w-4 mr-2" viewBox="0 0 24 24">
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" fill="none"/>
+              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
+            </svg>
+            Eintraege werden erkannt (AI)...
+          </div>
+        </div>
+        <div id="sparte-portfolio-extract-result" class="hidden mt-2 text-sm text-green-700"></div>
+      </div>
+      <div id="sparte-portfolio-pdf-loading" class="hidden mt-4">
+        <div class="flex items-center text-sm text-blue-600">
+          <svg class="animate-spin h-4 w-4 mr-2" viewBox="0 0 24 24">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" fill="none"/>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
+          </svg>
+          Dokument wird verarbeitet...
+        </div>
+      </div>
+      <div class="flex justify-between mt-6">
+        <button onclick="prevStep('sparte')" class="text-gray-500 px-4 py-2 rounded text-sm hover:bg-gray-100">&larr; Zurueck</button>
+        <button onclick="nextStep('sparte')"
+                class="bg-blue-600 text-white px-4 py-2 rounded text-sm hover:bg-blue-700">Weiter &rarr;</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Step 7: Portfolio-Eintraege definieren -->
+  <div class="wizard-step hidden" id="sparte-step-7">
+    <div class="bg-white rounded-lg shadow p-6 max-w-2xl">
+      <h2 class="text-lg font-semibold mb-4">Portfolio-Eintraege definieren</h2>
+      <p class="text-sm text-gray-500 mb-4">
+        Lege die Portfolio-Eintraege fest, die fuer diese Sparte erstellt werden sollen.
+        Fuer jeden Eintrag wird Content, Bild und SEO automatisch generiert.
+      </p>
+      <div id="sparte-portfolio-list" class="space-y-3">
+        <!-- Dynamisch befuellt -->
+      </div>
+      <button onclick="addPortfolioEntry()" type="button"
+              class="mt-3 text-sm text-blue-600 hover:underline">
+        + Weiteren Eintrag hinzufuegen
       </button>
-    </div>
-    {% set sources = (nl_sources or {}).get('sources', []) %}
-    {% if sources %}
-    <table class="w-full text-sm">
-      <thead><tr class="text-left text-xs text-gray-500 border-b bg-gray-50">
-        <th class="px-4 py-2">Name</th>
-        <th class="py-2">Typ</th>
-        <th class="py-2">URL / Absender</th>
-        <th class="py-2">Kategorie</th>
-        <th class="py-2">Status</th>
-      </tr></thead>
-      <tbody>
-      {% for src in sources %}
-      <tr class="border-b hover:bg-gray-50">
-        <td class="px-4 py-2 font-medium">{{ src.name }}</td>
-        <td class="py-2">
-          <span class="text-xs px-2 py-0.5 rounded {{ 'bg-blue-100 text-blue-700' if src.type == 'web' else 'bg-purple-100 text-purple-700' }}">
-            {{ src.type }}</span>
-        </td>
-        <td class="py-2 text-xs font-mono text-gray-500 max-w-xs truncate">{{ src.get('url') or src.get('sender', '') }}</td>
-        <td class="py-2">
-          <span class="text-xs px-2 py-0.5 rounded
-            {{ 'bg-green-100 text-green-700' if src.category == 'privat' else
-               'bg-orange-100 text-orange-700' if src.category == 'gewerbe' else
-               'bg-gray-100 text-gray-600' }}">{{ src.get('category', 'both') }}</span>
-        </td>
-        <td class="py-2">
-          {% if src.get('enabled', True) %}
-          <span class="w-2 h-2 rounded-full bg-green-500 inline-block"></span>
-          {% else %}
-          <span class="w-2 h-2 rounded-full bg-gray-300 inline-block"></span>
-          {% endif %}
-        </td>
-      </tr>
-      {% endfor %}
-      </tbody>
-    </table>
-    {% else %}
-    <div class="px-4 py-8 text-center">
-      <p class="text-sm text-gray-400">Keine Quellen konfiguriert.</p>
-      <p class="text-xs text-gray-400 mt-1">Fuege Newsletter-Webseiten oder Email-Absender als Quellen hinzu.</p>
-    </div>
-    {% endif %}
-  </div>
-
-  <!-- Newsletter-Status -->
-  {% if nl_status %}
-  <div class="bg-white rounded-lg shadow">
-    <div class="px-4 py-3 border-b">
-      <h2 class="font-semibold text-gray-800">Gescrapte Artikel</h2>
-    </div>
-    <div class="px-4 py-3">
-      <div class="grid grid-cols-3 gap-4 text-sm">
-        <div>
-          <span class="text-xs text-gray-500">Privat</span>
-          <p class="font-bold text-lg">{{ nl_status.get('privat_count', 0) }}</p>
-        </div>
-        <div>
-          <span class="text-xs text-gray-500">Gewerbe</span>
-          <p class="font-bold text-lg">{{ nl_status.get('gewerbe_count', 0) }}</p>
-        </div>
-        <div>
-          <span class="text-xs text-gray-500">Letzter Scrape</span>
-          <p class="font-medium">{{ nl_status.get('last_scrape', 'Nie')[:16] }}</p>
-        </div>
+      <div class="flex justify-between mt-6">
+        <button onclick="prevStep('sparte')" class="text-gray-500 px-4 py-2 rounded text-sm hover:bg-gray-100">&larr; Zurueck</button>
+        <button onclick="nextStep('sparte')"
+                class="bg-blue-600 text-white px-4 py-2 rounded text-sm hover:bg-blue-700">Weiter &rarr;</button>
       </div>
     </div>
   </div>
-  {% endif %}
 
-  <!-- WordPress-Drafts -->
-  <div class="bg-white rounded-lg shadow">
-    <div class="px-4 py-3 border-b">
-      <h2 class="font-semibold text-gray-800">Letzte WordPress-Drafts</h2>
-    </div>
-    {% if drafts %}
-    <div class="divide-y">
-      {% for d in drafts[:10] %}
-      <div class="px-4 py-3 flex items-center justify-between">
-        <div>
-          <p class="text-sm font-medium">{{ d.get('title', '?') }}</p>
-          <p class="text-xs text-gray-400">{{ d.get('type', 'post') }} · {{ d.get('date', '')[:10] }}</p>
+  <!-- Step 8: Zusammenfassung & Erstellen (Sparte) -->
+  <div class="wizard-step hidden" id="sparte-step-8">
+    <div class="bg-white rounded-lg shadow p-6 max-w-2xl">
+      <h2 class="text-lg font-semibold mb-4">Zusammenfassung & Erstellen</h2>
+      <div id="sparte-summary" class="space-y-2 text-sm mb-6"></div>
+      <button onclick="createSparteDraft()" id="sparte-create-btn"
+              class="bg-green-600 text-white px-6 py-2 rounded text-sm hover:bg-green-700 font-medium">
+        Alles erstellen
+      </button>
+
+      <!-- Fortschritt -->
+      <div id="sparte-create-loading" class="hidden mt-4">
+        <div class="flex items-center text-sm text-blue-600">
+          <svg class="animate-spin h-4 w-4 mr-2" viewBox="0 0 24 24">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" fill="none"/>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
+          </svg>
+          <span id="sparte-create-status">Spartenseite wird erstellt...</span>
         </div>
-        {% if d.get('wp_url') %}
-        <a href="{{ d.wp_url }}" target="_blank" class="text-xs text-blue-600 hover:underline">Ansehen →</a>
-        {% endif %}
+        <div id="sparte-progress-bar" class="mt-2 w-full bg-gray-200 rounded-full h-2 hidden">
+          <div id="sparte-progress-fill" class="bg-blue-600 h-2 rounded-full transition-all" style="width: 0%"></div>
+        </div>
       </div>
-      {% endfor %}
-    </div>
-    {% else %}
-    <p class="px-4 py-6 text-sm text-gray-400 text-center">Keine Drafts vorhanden.</p>
-    {% endif %}
-  </div>
 
-</div>
+      <!-- Ergebnis -->
+      <div id="sparte-create-result" class="hidden mt-4">
+        <div class="bg-green-50 border border-green-200 rounded p-4">
+          <p class="text-green-800 font-medium">Alle Inhalte erstellt!</p>
+          <div id="sparte-results-list" class="mt-2 space-y-1 text-sm text-green-700"></div>
+        </div>
+        <button onclick="resetWizard('sparte')" class="mt-3 text-sm text-blue-600 hover:underline">
+          Neue Sparte erstellen
+        </button>
+      </div>
 
-<!-- Modal: Quelle hinzufuegen -->
-<div id="add-source-modal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-  <div class="bg-white rounded-xl shadow-xl p-6 w-full max-w-md">
-    <h3 class="text-lg font-semibold mb-4">Newsletter-Quelle hinzufuegen</h3>
-    <div class="space-y-3">
-      <div>
-        <label class="block text-sm font-medium text-gray-600 mb-1">Name</label>
-        <input type="text" id="src-name" placeholder="z.B. VEMA Privatarchiv" class="w-full border rounded px-3 py-2 text-sm">
+      <div class="flex justify-between mt-6">
+        <button onclick="prevStep('sparte')" class="text-gray-500 px-4 py-2 rounded text-sm hover:bg-gray-100">&larr; Zurueck</button>
       </div>
-      <div>
-        <label class="block text-sm font-medium text-gray-600 mb-1">Typ</label>
-        <select id="src-type" class="w-full border rounded px-3 py-2 text-sm" onchange="toggleSourceFields()">
-          <option value="web">Webseite</option>
-          <option value="email">Email-Newsletter</option>
-        </select>
-      </div>
-      <div id="src-url-field">
-        <label class="block text-sm font-medium text-gray-600 mb-1">URL</label>
-        <input type="text" id="src-url" placeholder="https://..." class="w-full border rounded px-3 py-2 text-sm">
-      </div>
-      <div id="src-sender-field" class="hidden">
-        <label class="block text-sm font-medium text-gray-600 mb-1">Absender-Email</label>
-        <input type="text" id="src-sender" placeholder="newsletter@example.com" class="w-full border rounded px-3 py-2 text-sm">
-      </div>
-      <div>
-        <label class="block text-sm font-medium text-gray-600 mb-1">Kategorie</label>
-        <select id="src-category" class="w-full border rounded px-3 py-2 text-sm">
-          <option value="privat">Privat</option>
-          <option value="gewerbe">Gewerbe</option>
-          <option value="both">Beides</option>
-        </select>
-      </div>
-    </div>
-    <div class="flex justify-end gap-2 mt-4">
-      <button onclick="document.getElementById('add-source-modal').classList.add('hidden')"
-              class="px-4 py-2 text-sm border rounded-lg hover:bg-gray-50">Abbrechen</button>
-      <button onclick="addSource()"
-              class="px-4 py-2 text-sm bg-slate-700 text-white rounded-lg hover:bg-slate-800">Hinzufuegen</button>
     </div>
   </div>
 </div>
 
-<script>
-function toggleSourceFields() {
-  const type = document.getElementById('src-type').value;
-  document.getElementById('src-url-field').classList.toggle('hidden', type === 'email');
-  document.getElementById('src-sender-field').classList.toggle('hidden', type === 'web');
-}
+<!-- ═══════════════════ Tab: Seite (standalone) ═══════════════════ -->
+<div id="tab-page" class="tab-content hidden">
 
-async function addSource() {
-  const name = document.getElementById('src-name').value;
-  const type = document.getElementById('src-type').value;
-  const url = document.getElementById('src-url').value;
-  const sender = document.getElementById('src-sender').value;
-  const category = document.getElementById('src-category').value;
+  <div class="flex items-center mb-6 text-xs text-gray-400" id="progress-page">
+    <span class="step-dot active" data-step="1">1. Grundlagen</span>
+    <span class="mx-2">&rarr;</span>
+    <span class="step-dot" data-step="2">2. Dokumente</span>
+    <span class="mx-2">&rarr;</span>
+    <span class="step-dot" data-step="3">3. Content</span>
+    <span class="mx-2">&rarr;</span>
+    <span class="step-dot" data-step="4">4. Bild</span>
+    <span class="mx-2">&rarr;</span>
+    <span class="step-dot" data-step="5">5. SEO</span>
+    <span class="mx-2">&rarr;</span>
+    <span class="step-dot" data-step="6">6. Erstellen</span>
+  </div>
 
-  if (!name) { alert('Name ist Pflicht'); return; }
-  if (type === 'web' && !url) { alert('URL ist Pflicht'); return; }
-  if (type === 'email' && !sender) { alert('Absender ist Pflicht'); return; }
+  <!-- Step 1: Grundlagen -->
+  <div class="wizard-step" id="page-step-1">
+    <div class="bg-white rounded-lg shadow p-6 max-w-2xl">
+      <h2 class="text-lg font-semibold mb-4">Seite: Grundlagen</h2>
+      <p class="text-xs text-gray-400 mb-4">Erstellt eine einzelne Seite (ohne Portfolio-Eintraege)</p>
+      <div class="space-y-4">
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">Titel *</label>
+          <input type="text" id="page-title" placeholder="z.B. Hausratversicherung Mannheim"
+                 class="w-full border rounded px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">Slug (optional)</label>
+          <input type="text" id="page-slug" placeholder="Wird aus Titel generiert"
+                 class="w-full border rounded px-3 py-2 text-sm">
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">Termin-URL</label>
+          <input type="text" id="page-termin-url" value="{{ brand_booking_url }}"
+                 class="w-full border rounded px-3 py-2 text-sm">
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">Rechner-Page-ID (optional)</label>
+          <input type="text" id="page-rechner-id" placeholder="z.B. 12345"
+                 class="w-full border rounded px-3 py-2 text-sm">
+          <p class="text-xs text-gray-400 mt-1">WP-Page-ID des Vergleichsrechners</p>
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">Beschreibung (optional)</label>
+          <textarea id="page-description" rows="3" placeholder="Kurzbeschreibung der Seite..."
+                    class="w-full border rounded px-3 py-2 text-sm"></textarea>
+        </div>
+        <div class="flex justify-end">
+          <button onclick="nextStep('page')"
+                  class="bg-blue-600 text-white px-4 py-2 rounded text-sm hover:bg-blue-700">
+            Weiter &rarr;
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
 
-  const r = await fetch('/api/newsletter/add-source', {
-    method: 'POST',
-    headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({name, type, url, sender, category}),
-  });
-  const j = await r.json();
-  if (j.ok) {
-    location.reload();
-  } else {
-    alert(j.message || 'Fehler');
-  }
-}
-</script>
+  {{ upload_step('page', 2) }}
+  {{ content_step('page', 3, 'AI-Writer erstellt den Seiteninhalt aus dem hochgeladenen Dokument oder dem Titel.') }}
+  {{ image_step('page', 4) }}
+  {{ seo_step('page', 5) }}
+  {{ create_step('page', 6, 'Seite erfolgreich erstellt!', 'Neue Seite erstellen') }}
+</div>
+
+<!-- ═══════════════════ Tab: Portfolio-Eintraege ═══════════════════ -->
+<div id="tab-portfolio" class="tab-content hidden">
+
+  <div class="flex items-center mb-6 text-xs text-gray-400" id="progress-portfolio">
+    <span class="step-dot active" data-step="1">1. Grundlagen</span>
+    <span class="mx-2">&rarr;</span>
+    <span class="step-dot" data-step="2">2. Dokumente</span>
+    <span class="mx-2">&rarr;</span>
+    <span class="step-dot" data-step="3">3. Content</span>
+    <span class="mx-2">&rarr;</span>
+    <span class="step-dot" data-step="4">4. Bild</span>
+    <span class="mx-2">&rarr;</span>
+    <span class="step-dot" data-step="5">5. SEO</span>
+    <span class="mx-2">&rarr;</span>
+    <span class="step-dot" data-step="6">6. Erstellen</span>
+  </div>
+
+  <!-- Step 1: Grundlagen -->
+  <div class="wizard-step" id="portfolio-step-1">
+    <div class="bg-white rounded-lg shadow p-6 max-w-2xl">
+      <h2 class="text-lg font-semibold mb-4">Portfolio-Eintrag: Grundlagen</h2>
+      <p class="text-xs text-gray-400 mb-4">Erstellt einen einzelnen Portfolio-Eintrag (z.B. fuer eine bestehende Sparte)</p>
+      <div class="space-y-4">
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">Titel *</label>
+          <input type="text" id="portfolio-title" placeholder="z.B. Neuwertentschaedigung"
+                 class="w-full border rounded px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">Slug (optional)</label>
+          <input type="text" id="portfolio-slug" placeholder="Wird aus Titel generiert"
+                 class="w-full border rounded px-3 py-2 text-sm">
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">Sparte *</label>
+          <input type="text" id="portfolio-sparte" placeholder="z.B. Hausratversicherung"
+                 class="w-full border rounded px-3 py-2 text-sm">
+          <p class="text-xs text-gray-400 mt-1">Name der uebergeordneten Versicherungssparte</p>
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">Spartenseite-URL</label>
+          <input type="text" id="portfolio-sparte-url" placeholder="z.B. /hausratversicherung-mannheim/"
+                 class="w-full border rounded px-3 py-2 text-sm">
+          <p class="text-xs text-gray-400 mt-1">URL der zugehoerigen Spartenseite (fuer Verlinkung)</p>
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">Portfolio-Kategorie</label>
+          <input type="text" id="portfolio-category" placeholder="z.B. Hausratversicherung"
+                 class="w-full border rounded px-3 py-2 text-sm">
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">Termin-URL</label>
+          <input type="text" id="portfolio-termin-url" value="{{ brand_booking_url }}"
+                 class="w-full border rounded px-3 py-2 text-sm">
+        </div>
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Rechner-Page-ID (optional)</label>
+            <input type="text" id="portfolio-rechner-id" placeholder="z.B. 12345"
+                   class="w-full border rounded px-3 py-2 text-sm">
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Spartenseite-ID (optional)</label>
+            <input type="text" id="portfolio-spartenseite-id" placeholder="z.B. 67890"
+                   class="w-full border rounded px-3 py-2 text-sm">
+            <p class="text-xs text-gray-400 mt-1">WP-Page-ID der Spartenseite</p>
+          </div>
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">Beschreibung (optional)</label>
+          <textarea id="portfolio-description" rows="3" placeholder="Kurze Beschreibung..."
+                    class="w-full border rounded px-3 py-2 text-sm"></textarea>
+        </div>
+        <div class="flex justify-end">
+          <button onclick="nextStep('portfolio')"
+                  class="bg-blue-600 text-white px-4 py-2 rounded text-sm hover:bg-blue-700">
+            Weiter &rarr;
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  {{ upload_step('portfolio', 2) }}
+  {{ content_step('portfolio', 3, 'AI-Writer erstellt den Inhalt aus dem hochgeladenen Dokument oder dem Titel.') }}
+  {{ image_step('portfolio', 4) }}
+  {{ seo_step('portfolio', 5) }}
+  {{ create_step('portfolio', 6, 'Portfolio-Eintrag erstellt!', 'Neuen Eintrag erstellen') }}
+</div>
+
+<!-- ═══════════════════ Tab: Beitraege ═══════════════════ -->
+<div id="tab-post" class="tab-content hidden">
+
+  <div class="flex items-center mb-6 text-xs text-gray-400" id="progress-post">
+    <span class="step-dot active" data-step="1">1. Grundlagen</span>
+    <span class="mx-2">&rarr;</span>
+    <span class="step-dot" data-step="2">2. Content</span>
+    <span class="mx-2">&rarr;</span>
+    <span class="step-dot" data-step="3">3. Bild</span>
+    <span class="mx-2">&rarr;</span>
+    <span class="step-dot" data-step="4">4. SEO</span>
+    <span class="mx-2">&rarr;</span>
+    <span class="step-dot" data-step="5">5. Erstellen</span>
+  </div>
+
+  <!-- Step 1: Grundlagen -->
+  <div class="wizard-step" id="post-step-1">
+    <div class="bg-white rounded-lg shadow p-6 max-w-2xl">
+      <h2 class="text-lg font-semibold mb-4">Beitrag: Grundlagen</h2>
+      <div class="space-y-4">
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">Titel *</label>
+          <input type="text" id="post-title" placeholder="z.B. 5 Fehler bei der BU-Versicherung"
+                 class="w-full border rounded px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">Stichpunkte / Thema</label>
+          <textarea id="post-bullet-points" rows="4"
+                    placeholder="Stichpunkte zum Thema, z.B.:&#10;- Haeufigste Fehler&#10;- Worauf achten&#10;- Praxisbeispiele"
+                    class="w-full border rounded px-3 py-2 text-sm"></textarea>
+        </div>
+        <div class="flex justify-end">
+          <button onclick="nextStep('post')"
+                  class="bg-blue-600 text-white px-4 py-2 rounded text-sm hover:bg-blue-700">
+            Weiter &rarr;
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  {{ content_step('post', 2, 'AI-Writer erstellt einen Fachartikel aus Titel und Stichpunkten.') }}
+  {{ image_step('post', 3) }}
+  {{ seo_step('post', 4) }}
+  {{ create_step('post', 5, 'Beitrag erstellt!', 'Neuen Beitrag erstellen') }}
+</div>
+
+<!-- ═══════════════════ Newsletter-Quellen ═══════════════════ -->
+<div class="mt-10" id="newsletter-sources-container"
+     hx-get="/partials/newsletter-sources"
+     hx-trigger="load"
+     hx-swap="innerHTML">
+  <p class="text-gray-400 text-sm">Lade Newsletter-Quellen...</p>
+</div>
+
+<!-- ═══════════════════ Letzte Drafts ═══════════════════ -->
+<div class="mt-10">
+  <h2 class="text-lg font-semibold mb-3">Letzte Drafts</h2>
+  <div id="drafts-list"
+       hx-get="/partials/website-drafts"
+       hx-trigger="load"
+       hx-swap="innerHTML">
+    <p class="text-gray-400 text-sm">Lade...</p>
+  </div>
+</div>
+
+<style>
+  .step-dot { transition: all 0.2s; }
+  .step-dot.active { color: #2563eb; font-weight: 600; }
+  .step-dot.done { color: #16a34a; }
+</style>
+
+<script src="{{ url_for('static', filename='website_wizard.js') }}"></script>
 {% endblock %}

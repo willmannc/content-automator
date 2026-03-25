@@ -5,105 +5,1015 @@
 {% block content %}
 <div class="space-y-6">
 
+  <!-- Header + Action-Bar -->
   <div class="flex items-center justify-between">
     <h1 class="text-xl font-bold">Social Media</h1>
     <div class="flex items-center space-x-2">
-      <button onclick="archiveCampaigns()"
-              class="px-3 py-1.5 text-sm bg-white border rounded-lg hover:bg-gray-50 font-medium text-gray-700">
-        Abgeschlossene archivieren
+      <!-- Queue verarbeiten Dropdown -->
+      <div class="relative" id="queue-dropdown-wrapper">
+        <button onclick="toggleQueueDropdown()"
+                class="px-3 py-1.5 text-sm bg-white border rounded-lg hover:bg-gray-50 font-medium text-gray-700 flex items-center space-x-1">
+          <span>Queue verarbeiten</span>
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+          </svg>
+        </button>
+        <div id="queue-dropdown" class="hidden absolute right-0 mt-1 w-52 bg-white border rounded-lg shadow-lg z-10">
+          <button onclick="runScript('process-instagram'); toggleQueueDropdown()"
+                  class="w-full text-left px-4 py-2 text-sm hover:bg-gray-50 flex items-center space-x-2">
+            <span class="w-2 h-2 rounded-full bg-gradient-to-r from-purple-500 to-pink-500 inline-block"></span>
+            <span>Instagram</span>
+          </button>
+          <button onclick="runScript('process-instagram-stories'); toggleQueueDropdown()"
+                  class="w-full text-left px-4 py-2 text-sm hover:bg-gray-50 flex items-center space-x-2">
+            <span class="w-2 h-2 rounded-full bg-gradient-to-r from-purple-500 to-pink-500 inline-block"></span>
+            <span>Instagram Stories</span>
+          </button>
+          <button onclick="runScript('process-linkedin'); toggleQueueDropdown()"
+                  class="w-full text-left px-4 py-2 text-sm hover:bg-gray-50 flex items-center space-x-2">
+            <span class="w-2 h-2 rounded-full bg-blue-700 inline-block"></span>
+            <span>LinkedIn</span>
+          </button>
+          <button onclick="runScript('process-tiktok'); toggleQueueDropdown()"
+                  class="w-full text-left px-4 py-2 text-sm hover:bg-gray-50 flex items-center space-x-2">
+            <span class="w-2 h-2 rounded-full bg-black inline-block"></span>
+            <span>TikTok</span>
+          </button>
+          <button onclick="runScript('process-youtube'); toggleQueueDropdown()"
+                  class="w-full text-left px-4 py-2 text-sm hover:bg-gray-50 flex items-center space-x-2">
+            <span class="w-2 h-2 rounded-full bg-red-600 inline-block"></span>
+            <span>YouTube</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Neuer Einzelpost Button -->
+      <a href="/social/single-posts"
+         class="px-3 py-1.5 text-sm bg-white border rounded-lg hover:bg-gray-50 font-medium text-gray-700">
+        Einzelposts
+      </a>
+      <!-- Neue Kampagne Button -->
+      <button onclick="openNewCampaignModal()"
+              class="px-3 py-1.5 text-sm bg-slate-700 text-white rounded-lg hover:bg-slate-800 font-medium">
+        + Neu erstellen
       </button>
     </div>
   </div>
 
-  <!-- Queue-Stats -->
-  <div class="grid grid-cols-3 gap-4">
-    {% for q_key, q_label, q_color in [
-      ("instagram", "Instagram", "pink"),
-      ("linkedin", "LinkedIn", "blue"),
-      ("stories", "Stories", "purple"),
-    ] %}
-    <div class="bg-white rounded-lg shadow p-4">
-      <div class="flex items-center justify-between">
-        <span class="text-sm font-medium text-gray-700">{{ q_label }} Queue</span>
-        <span class="text-2xl font-bold text-{{ q_color }}-600">{{ queues.get(q_key, [])|length }}</span>
-      </div>
-      {% set items = queues.get(q_key, []) %}
-      {% if items %}
-      <div class="mt-2 space-y-1">
-        {% for item in items[:3] %}
-        <div class="text-xs p-1.5 rounded bg-{{ q_color }}-50 truncate">
-          {{ item.get('title', item.get('topic', item.get('caption', '?')[:40])) }}
+  <!-- Stats -->
+  <div hx-get="/partials/social-stats" hx-trigger="load, every {{ config.POLL_SOCIAL }}s" hx-swap="innerHTML">
+    {% include "partials/social_stats.html" %}
+  </div>
+
+  <!-- Instagram Token Status -->
+  <div id="ig-token-card" class="bg-white rounded-lg shadow-sm border p-4">
+    <div class="flex items-center justify-between">
+      <div class="flex items-center space-x-3">
+        <span class="w-2.5 h-2.5 rounded-full inline-block
+          {% if token_status.status == 'valid' %}bg-green-500
+          {% elif token_status.status == 'expiring' %}bg-yellow-500 pulse-dot
+          {% elif token_status.status == 'expired' %}bg-red-500
+          {% else %}bg-gray-400{% endif %}"></span>
+        <div>
+          <span class="text-sm font-medium">Instagram / Facebook Token</span>
+          {% if token_status.status == 'valid' %}
+            <span class="text-xs text-green-600 ml-2">Aktiv{% if token_status.days_left is not none %} (noch {{ token_status.days_left }} Tage){% endif %}</span>
+          {% elif token_status.status == 'expiring' %}
+            <span class="text-xs text-yellow-600 ml-2">Laeuft bald ab ({{ token_status.days_left }} Tage)</span>
+          {% elif token_status.status == 'expired' %}
+            <span class="text-xs text-red-600 ml-2">{{ token_status.error }}</span>
+          {% else %}
+            <span class="text-xs text-gray-500 ml-2">{{ token_status.error or 'Nicht konfiguriert' }}</span>
+          {% endif %}
         </div>
-        {% endfor %}
-        {% if items|length > 3 %}<p class="text-xs text-gray-400">+ {{ items|length - 3 }} weitere</p>{% endif %}
       </div>
-      {% else %}
-      <p class="text-xs text-gray-400 mt-2">Leer</p>
-      {% endif %}
+
+      <div class="flex items-center space-x-2">
+        {% if token_status.status == 'valid' or token_status.status == 'expiring' %}
+          <button onclick="refreshIgToken()"
+                  id="ig-refresh-btn"
+                  class="px-3 py-1 text-xs border rounded hover:bg-gray-50 text-gray-600">
+            Refresh
+          </button>
+        {% endif %}
+        <button onclick="toggleTokenRenewal()"
+                class="px-3 py-1 text-xs bg-slate-700 text-white rounded hover:bg-slate-800">
+          Token erneuern
+        </button>
+      </div>
+    </div>
+
+    <!-- Token-Erneuerung (eingeklappt) -->
+    <div id="ig-token-renewal" class="hidden mt-4 pt-4 border-t">
+      <div class="space-y-3">
+        <div class="text-sm text-gray-600">
+          <p class="font-medium mb-2">Token-Erneuerung in 3 Schritten:</p>
+          <ol class="list-decimal list-inside space-y-1 text-xs text-gray-500">
+            <li>Oeffne den <a href="https://developers.facebook.com/tools/explorer/?method=GET&path=me%2Faccounts&version=v21.0"
+                             target="_blank" class="text-blue-600 underline hover:text-blue-800">Graph API Explorer</a></li>
+            <li>Waehle Deine App, fuege die Berechtigungen hinzu und klicke "Generate Access Token"</li>
+            <li>Kopiere den Token und fuege ihn unten ein</li>
+          </ol>
+          <details class="mt-2">
+            <summary class="text-xs text-gray-400 cursor-pointer hover:text-gray-600">Benoetigte Berechtigungen</summary>
+            <ul class="text-xs text-gray-400 mt-1 ml-4 list-disc">
+              <li>pages_show_list</li>
+              <li>pages_read_engagement</li>
+              <li>pages_manage_posts</li>
+              <li>instagram_basic</li>
+              <li>instagram_content_publish</li>
+              <li>instagram_manage_comments</li>
+              <li>business_management</li>
+            </ul>
+          </details>
+        </div>
+
+        <div class="flex items-center space-x-2">
+          <input type="text" id="ig-new-token"
+                 placeholder="Access Token aus dem Graph API Explorer einfuegen..."
+                 class="flex-1 border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-300 font-mono">
+          <button onclick="exchangeIgToken()"
+                  id="ig-exchange-btn"
+                  class="px-4 py-2 text-sm bg-green-600 text-white rounded-lg hover:bg-green-700 font-medium whitespace-nowrap">
+            Token eintauschen
+          </button>
+        </div>
+
+        <div id="ig-token-result" class="hidden text-sm rounded-lg p-3"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Script Output Panel (initially hidden) -->
+  <div id="script-panel" class="hidden bg-gray-900 rounded-lg p-4">
+    <div class="flex items-center justify-between mb-2">
+      <span class="text-sm font-medium text-gray-300" id="script-title">Script läuft...</span>
+      <button onclick="cancelScript()" class="text-xs text-red-400 hover:text-red-300">Abbrechen</button>
+    </div>
+    <pre id="script-output" class="log-pre text-green-400 overflow-x-auto max-h-64 overflow-y-auto whitespace-pre-wrap"></pre>
+  </div>
+
+  <!-- Queue Tabs -->
+  <div class="bg-white rounded-lg shadow-sm border overflow-hidden">
+    <div class="border-b">
+      <nav class="flex" id="social-tabs">
+        {% for key, q in queues.items() %}
+        <button onclick="showQueue('{{ key }}')"
+                id="tab-{{ key }}"
+                class="px-4 py-3 text-sm font-medium border-b-2 transition-colors
+                       {% if loop.first %}border-slate-700 text-slate-700{% else %}border-transparent text-gray-500 hover:text-gray-700{% endif %}">
+          {{ q.name }}
+          {% if q.entries %}
+          <span class="ml-1 px-1.5 py-0.5 rounded-full text-xs bg-gray-100">{{ q.entries | length }}</span>
+          {% endif %}
+        </button>
+        {% endfor %}
+      </nav>
+    </div>
+
+    {% for key, q in queues.items() %}
+    <div id="queue-{{ key }}" class="{% if not loop.first %}hidden{% endif %}"
+         hx-get="/partials/social-queue/{{ key }}" hx-trigger="load, every {{ config.POLL_SOCIAL }}s" hx-swap="innerHTML">
+      {% with entries=q.entries, platform=key %}
+      {% include "partials/social_queue.html" %}
+      {% endwith %}
     </div>
     {% endfor %}
   </div>
 
-  <!-- Kampagnen-Tabelle -->
-  <div class="bg-white rounded-lg shadow">
-    <div class="px-4 py-3 border-b flex items-center justify-between">
-      <h2 class="font-semibold text-gray-800">Kampagnen ({{ campaigns|length }})</h2>
-      <span class="text-xs text-gray-400">{{ archive_count }} im Archiv</span>
-    </div>
-    {% if campaigns %}
-    <table class="w-full text-sm">
-      <thead><tr class="text-left text-xs text-gray-500 border-b bg-gray-50">
-        <th class="px-4 py-2">Kampagne</th>
-        <th class="py-2">Plattform</th>
-        <th class="py-2">Status</th>
-        <th class="py-2">Erstellt</th>
-      </tr></thead>
-      <tbody>
+  <!-- Campaigns -->
+  {% if campaigns %}
+  <div>
+    <h2 class="text-lg font-semibold mb-3">Letzte Campaigns</h2>
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
       {% for c in campaigns %}
-      <tr class="border-b hover:bg-gray-50">
-        <td class="px-4 py-2">
-          <span class="font-medium">{{ c.topic or c.id }}</span>
-        </td>
-        <td class="py-2">
-          <span class="text-xs px-2 py-0.5 rounded
-            {{ 'bg-pink-100 text-pink-800' if 'instagram' in (c.platform or '') else
-               'bg-blue-100 text-blue-800' if 'linkedin' in (c.platform or '') else
-               'bg-gray-100 text-gray-600' }}">{{ c.platform or '?' }}</span>
-        </td>
-        <td class="py-2">
-          {% set st = c.status %}
-          <span class="text-xs px-2 py-0.5 rounded
-            {{ 'bg-green-100 text-green-800' if st == 'completed' else
-               'bg-yellow-100 text-yellow-800' if st in ('pending_review', 'generating', 'texts_generated') else
-               'bg-blue-100 text-blue-800' if st == 'scheduled' else
-               'bg-red-100 text-red-700' if st == 'failed' else
-               'bg-gray-100 text-gray-600' }}">{{ st }}</span>
-        </td>
-        <td class="py-2 text-xs text-gray-400">{{ c.created_at[:10] if c.created_at else '' }}</td>
-      </tr>
+      <a href="/social/campaign/{{ c.folder }}"
+         class="bg-white rounded-lg shadow-sm border p-4 hover:shadow-md hover:border-gray-300 transition-all block">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-xs font-mono text-gray-400">{{ c.folder }}</span>
+          {% if c.status %}
+          <span class="text-xs px-2 py-0.5 rounded-full
+                       {% if c.status == 'completed' %}bg-green-100 text-green-700
+                       {% elif c.status == 'scheduled' %}bg-blue-100 text-blue-700
+                       {% elif c.status == 'pending_review' %}bg-indigo-100 text-indigo-700
+                       {% elif c.status in ('generated', 'texts_approved') %}bg-teal-100 text-teal-700
+                       {% elif c.status == 'generating' %}bg-yellow-100 text-yellow-700
+                       {% else %}bg-gray-100 text-gray-600{% endif %}">
+            {{ c.status }}
+          </span>
+          {% endif %}
+        </div>
+        {% if c.topic %}
+        <div class="text-sm font-medium text-gray-800">{{ c.topic.title if c.topic is mapping else c.topic }}</div>
+        {% endif %}
+        {% if c.platform %}
+        <div class="text-xs text-gray-500 mt-1 capitalize">{{ c.platform }}</div>
+        {% endif %}
+        <div class="mt-2 text-xs text-blue-600 font-medium">Details &rarr;</div>
+      </a>
       {% endfor %}
-      </tbody>
-    </table>
-    {% else %}
-    <p class="px-4 py-8 text-sm text-gray-400 text-center">
-      Keine Kampagnen vorhanden.<br>
-      <code class="bg-gray-100 px-2 py-1 rounded mt-2 inline-block">venv/bin/python3 main.py --campaign</code>
-    </p>
-    {% endif %}
+    </div>
   </div>
+  {% endif %}
+
+  <!-- Archiv -->
+  {% if archived and (archived.get('posted') or archived.get('scheduled') or archived.get('rejected')) %}
+  <div class="mt-6">
+    <details>
+      <summary class="text-lg font-semibold cursor-pointer select-none hover:text-gray-600 transition-colors">
+        Archiv
+        <span class="text-sm font-normal text-gray-400 ml-2">
+          ({{ (archived.get('posted', [])|length) + (archived.get('scheduled', [])|length) + (archived.get('rejected', [])|length) }} Kampagnen)
+        </span>
+      </summary>
+
+      <div class="mt-3 space-y-4">
+        {% for atype, label, color in [('posted', 'Gepostet', 'green'), ('scheduled', 'Geplant', 'blue'), ('rejected', 'Verworfen', 'red')] %}
+        {% if archived.get(atype) %}
+        <div>
+          <h3 class="text-sm font-semibold text-{{ color }}-700 mb-2">{{ label }} ({{ archived[atype]|length }})</h3>
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+            {% for c in archived[atype] %}
+            <a href="/social/campaign/{{ c.folder }}"
+               class="bg-gray-50 rounded-lg border border-gray-200 p-4 hover:shadow-md hover:border-gray-300 transition-all block opacity-80 hover:opacity-100">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-mono text-gray-400">{{ c.folder.split('/')[-1] }}</span>
+                <span class="text-xs px-2 py-0.5 rounded-full bg-{{ color }}-100 text-{{ color }}-700">{{ label }}</span>
+              </div>
+              {% if c.topic %}
+              <div class="text-sm font-medium text-gray-700">{{ c.topic.title if c.topic is mapping else c.topic }}</div>
+              {% endif %}
+              {% if c.platform %}
+              <div class="text-xs text-gray-500 mt-1 capitalize">{{ c.platform }}</div>
+              {% endif %}
+              {% if c.post_stats %}
+              <div class="mt-2 flex flex-wrap gap-1">
+                {% if c.post_stats.get('scheduled') %}<span class="text-xs px-1.5 py-0.5 rounded bg-blue-50 text-blue-600">{{ c.post_stats.scheduled }} geplant</span>{% endif %}
+                {% if c.post_stats.get('approved') %}<span class="text-xs px-1.5 py-0.5 rounded bg-teal-50 text-teal-600">{{ c.post_stats.approved }} freigegeben</span>{% endif %}
+                {% if c.post_stats.get('rejected') %}<span class="text-xs px-1.5 py-0.5 rounded bg-red-50 text-red-600">{{ c.post_stats.rejected }} abgelehnt</span>{% endif %}
+                {% if c.post_stats.get('generated') %}<span class="text-xs px-1.5 py-0.5 rounded bg-gray-100 text-gray-500">{{ c.post_stats.generated }} generiert</span>{% endif %}
+              </div>
+              {% endif %}
+              <div class="mt-2 text-xs text-blue-600 font-medium">Details &rarr;</div>
+            </a>
+            {% endfor %}
+          </div>
+        </div>
+        {% endif %}
+        {% endfor %}
+      </div>
+    </details>
+  </div>
+  {% endif %}
 
 </div>
 
+<!-- Neue Kampagne Modal -->
+<div id="new-campaign-modal" class="fixed inset-0 z-50 hidden">
+  <div class="absolute inset-0 bg-black bg-opacity-50" onclick="closeNewCampaignModal()"></div>
+  <div class="relative z-10 flex items-center justify-center min-h-screen p-4">
+    <div class="bg-white rounded-xl shadow-2xl w-full max-w-lg">
+      <div class="flex items-center justify-between p-4 border-b">
+        <h2 class="font-semibold">Neue Kampagne erstellen</h2>
+        <button onclick="closeNewCampaignModal()" class="text-gray-400 hover:text-gray-600 text-xl leading-none">&times;</button>
+      </div>
+      <div class="p-5 space-y-4">
+
+        <!-- Typ -->
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-2">Typ</label>
+          <div class="grid grid-cols-3 gap-2">
+            <label class="flex items-start space-x-2 cursor-pointer p-2 border rounded-lg hover:bg-gray-50 has-[:checked]:border-slate-700 has-[:checked]:bg-slate-50">
+              <input type="radio" name="campaign-type" value="single-post" checked onchange="updateCampaignType(this.value)" class="mt-0.5">
+              <div>
+                <div class="text-sm font-medium">Einzelpost</div>
+                <div class="text-xs text-gray-500">KI-generiert, sofort bereit</div>
+              </div>
+            </label>
+            <label class="flex items-start space-x-2 cursor-pointer p-2 border rounded-lg hover:bg-gray-50 has-[:checked]:border-slate-700 has-[:checked]:bg-slate-50">
+              <input type="radio" name="campaign-type" value="carousel" onchange="updateCampaignType(this.value)" class="mt-0.5">
+              <div>
+                <div class="text-sm font-medium">Quick Carousel</div>
+                <div class="text-xs text-gray-500">Einzelner Carousel-Post</div>
+              </div>
+            </label>
+            <label class="flex items-start space-x-2 cursor-pointer p-2 border rounded-lg hover:bg-gray-50 has-[:checked]:border-slate-700 has-[:checked]:bg-slate-50">
+              <input type="radio" name="campaign-type" value="campaign" onchange="updateCampaignType(this.value)" class="mt-0.5">
+              <div>
+                <div class="text-sm font-medium">Kampagne</div>
+                <div class="text-xs text-gray-500">Recherche + mehrere Posts</div>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <!-- Post-Typ (nur Einzelpost) -->
+        <div id="nc-posttype-row">
+          <label class="block text-sm font-medium text-gray-700 mb-1">Post-Typ</label>
+          <select id="nc-post-type" onchange="updatePostTypeFields()"
+                  class="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-300">
+            <option value="single_image">Einzelbild (Foto + Text)</option>
+            <option value="carousel">Carousel (5 Slides)</option>
+            <option value="reel_concept">Selfshot-Video (Reel-Konzept)</option>
+          </select>
+        </div>
+
+        <!-- Thema -->
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">Thema *</label>
+          <input type="text" id="nc-topic" placeholder="z.B. BU-Schutz für Berufseinsteiger"
+                 class="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-300">
+        </div>
+
+        <!-- Zusaetzliche Infos (nur Einzelpost) -->
+        <div id="nc-extrainfo-row" class="hidden">
+          <label class="block text-sm font-medium text-gray-700 mb-1">Zusaetzliche Infos (optional)</label>
+          <textarea id="nc-extra-info" rows="3" placeholder="z.B. Konkreter Anlass, Kernbotschaft, Fakten die rein sollen, besonderer Blickwinkel..."
+                    class="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-300 resize-none"></textarea>
+        </div>
+
+        <!-- Beschreibung (nur Kampagne) -->
+        <div id="nc-desc-row" class="hidden">
+          <label class="block text-sm font-medium text-gray-700 mb-1">Beschreibung (optional)</label>
+          <textarea id="nc-description" rows="2" placeholder="Kurze Beschreibung der Kampagne..."
+                    class="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-300 resize-none"></textarea>
+        </div>
+
+        <!-- Plattform + Brand -->
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Plattform</label>
+            <select id="nc-platform" onchange="updateBrandOptions()"
+                    class="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-300">
+              <option value="instagram">Instagram</option>
+              <option value="linkedin">LinkedIn</option>
+              <option value="tiktok" id="nc-platform-tiktok" class="hidden">TikTok</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Brand</label>
+            <select id="nc-brand"
+                    class="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-300">
+              <option value="cw_social">cw_social (Instagram)</option>
+              <option value="cw_linkedin">cw_linkedin (LinkedIn)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Anzahl Posts (nur Kampagne) -->
+        <div id="nc-numposts-row" class="hidden">
+          <label class="block text-sm font-medium text-gray-700 mb-1">Anzahl Posts</label>
+          <select id="nc-num-posts"
+                  class="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-300">
+            <option value="2">2 Posts</option>
+            <option value="3">3 Posts</option>
+            <option value="4" selected>4 Posts</option>
+            <option value="6">6 Posts</option>
+          </select>
+        </div>
+
+        <!-- Recherche (nur Kampagne) -->
+        <div id="nc-research-row" class="hidden">
+          <label class="flex items-center space-x-2 cursor-pointer">
+            <input type="checkbox" id="nc-no-research">
+            <span class="text-sm text-gray-700">Recherche-Phase überspringen (schneller)</span>
+          </label>
+        </div>
+
+        <!-- Error -->
+        <div id="nc-error" class="hidden text-sm text-red-600"></div>
+      </div>
+      <div class="flex items-center justify-end space-x-3 p-4 border-t">
+        <button onclick="closeNewCampaignModal()"
+                class="px-4 py-2 text-sm text-gray-600 hover:text-gray-800">Abbrechen</button>
+        <button onclick="startNewCampaign()"
+                id="nc-submit-btn"
+                class="px-4 py-2 text-sm bg-slate-700 text-white rounded-lg hover:bg-slate-800 font-medium">
+          Generieren starten
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Reschedule-Kalender Modal -->
+<div id="reschedule-modal" class="fixed inset-0 z-50 hidden">
+  <div class="absolute inset-0 bg-black bg-opacity-50" onclick="closeRescheduleModal()"></div>
+  <div class="relative z-10 flex items-center justify-center min-h-screen p-4">
+    <div class="bg-white rounded-xl shadow-2xl w-full max-w-sm">
+      <div class="flex items-center justify-between p-4 border-b">
+        <h2 class="font-semibold text-gray-800">Post umplanen</h2>
+        <button onclick="closeRescheduleModal()" class="text-gray-400 hover:text-gray-600 text-xl leading-none">&times;</button>
+      </div>
+      <div class="p-4 space-y-3">
+        <!-- Beste Zeit Toggle -->
+        <label class="flex items-center space-x-2 cursor-pointer select-none bg-gray-50 border rounded-lg px-3 py-1.5">
+          <input type="checkbox" id="resched-best-time" checked
+                 onchange="reschedBestTime()"
+                 class="w-4 h-4 rounded border-gray-300 text-emerald-600 focus:ring-emerald-500">
+          <span class="text-sm font-semibold text-emerald-700">Beste Zeit</span>
+        </label>
+        <!-- Mini-Kalender -->
+        <div class="bg-white rounded-lg border p-3">
+          <div class="flex items-center justify-between mb-2">
+            <button onclick="reschedCalNav(-1)" class="text-gray-500 hover:text-gray-700 px-2 py-1 rounded hover:bg-gray-200 text-lg font-bold">&larr;</button>
+            <span id="resched-cal-label" class="text-base font-bold text-gray-700"></span>
+            <button onclick="reschedCalNav(1)" class="text-gray-500 hover:text-gray-700 px-2 py-1 rounded hover:bg-gray-200 text-lg font-bold">&rarr;</button>
+          </div>
+          <div class="grid grid-cols-7 gap-1 text-center">
+            <div class="text-gray-500 font-bold text-xs py-1">Mo</div>
+            <div class="text-gray-500 font-bold text-xs py-1">Di</div>
+            <div class="text-gray-500 font-bold text-xs py-1">Mi</div>
+            <div class="text-gray-500 font-bold text-xs py-1">Do</div>
+            <div class="text-gray-500 font-bold text-xs py-1">Fr</div>
+            <div class="text-gray-500 font-bold text-xs py-1">Sa</div>
+            <div class="text-gray-500 font-bold text-xs py-1">So</div>
+          </div>
+          <div id="resched-cal-days" class="grid grid-cols-7 gap-1 text-center"></div>
+          <div class="flex items-center space-x-5 mt-2 text-xs text-gray-500">
+            <span class="flex items-center space-x-1"><span style="width:8px;height:8px;border-radius:50%;background:#a78bfa;display:inline-block"></span><span>Instagram</span></span>
+            <span class="flex items-center space-x-1"><span style="width:8px;height:8px;border-radius:50%;background:#60a5fa;display:inline-block"></span><span>LinkedIn</span></span>
+          </div>
+        </div>
+        <!-- Datum/Zeit -->
+        <div class="flex items-center space-x-2">
+          <input type="date" id="resched-date"
+                 onchange="reschedDateChanged()"
+                 class="text-sm border rounded px-2 py-1.5 flex-1">
+          <input type="time" id="resched-time"
+                 class="text-sm border rounded px-2 py-1.5">
+        </div>
+        <!-- Error -->
+        <div id="resched-error" class="hidden text-sm text-red-600"></div>
+      </div>
+      <div class="flex items-center justify-end space-x-3 p-4 border-t">
+        <button onclick="closeRescheduleModal()"
+                class="px-4 py-2 text-sm text-gray-600 hover:text-gray-800">Abbrechen</button>
+        <button onclick="submitReschedule()"
+                id="resched-submit-btn"
+                class="px-4 py-2 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-medium">
+          Umplanen
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <script>
-async function archiveCampaigns() {
-  const r = await fetch('/api/archive-campaigns', {method: 'POST'});
-  const j = await r.json();
-  if (j.ok && j.count > 0) {
-    alert(j.count + ' Kampagne(n) archiviert');
-    location.reload();
-  } else {
-    alert('Keine Kampagnen zum Archivieren.');
+// ── Queue Tabs ──
+function showQueue(key) {
+  document.querySelectorAll('[id^="queue-"]').forEach(el => el.classList.add('hidden'));
+  document.querySelectorAll('[id^="tab-"]').forEach(el => {
+    el.classList.remove('border-slate-700', 'text-slate-700');
+    el.classList.add('border-transparent', 'text-gray-500');
+  });
+  document.getElementById('queue-' + key).classList.remove('hidden');
+  const tab = document.getElementById('tab-' + key);
+  tab.classList.add('border-slate-700', 'text-slate-700');
+  tab.classList.remove('border-transparent', 'text-gray-500');
+}
+
+// ── Queue Dropdown ──
+function toggleQueueDropdown() {
+  document.getElementById('queue-dropdown').classList.toggle('hidden');
+}
+document.addEventListener('click', e => {
+  const wrapper = document.getElementById('queue-dropdown-wrapper');
+  if (wrapper && !wrapper.contains(e.target)) {
+    document.getElementById('queue-dropdown').classList.add('hidden');
+  }
+});
+
+// ── Script Runner ──
+let currentJobId = null;
+let eventSource = null;
+
+function runScript(action, campaignId) {
+  const panel = document.getElementById('script-panel');
+  const output = document.getElementById('script-output');
+  const title = document.getElementById('script-title');
+
+  panel.classList.remove('hidden');
+  output.textContent = '';
+  title.textContent = action + ' läuft...';
+
+  if (eventSource) eventSource.close();
+
+  fetch('/api/social/run-script', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({action, campaign_id: campaignId || ''})
+  })
+  .then(r => r.json())
+  .then(data => {
+    if (!data.ok) { output.textContent = 'Fehler: ' + data.error; return; }
+    currentJobId = data.job_id;
+    eventSource = new EventSource(`/api/social/script-output/${data.job_id}`);
+    eventSource.onmessage = e => {
+      if (e.data.startsWith('[DONE')) {
+        title.textContent = action + ' abgeschlossen.';
+        eventSource.close();
+      } else if (e.data.startsWith('[ERROR')) {
+        title.textContent = 'Fehler!';
+        output.textContent += e.data + '\n';
+        eventSource.close();
+      } else {
+        output.textContent += e.data + '\n';
+        output.scrollTop = output.scrollHeight;
+      }
+    };
+  });
+}
+
+function cancelScript() {
+  if (currentJobId) {
+    fetch(`/api/social/script/${currentJobId}`, {method: 'DELETE'});
+    if (eventSource) eventSource.close();
+    document.getElementById('script-title').textContent = 'Abgebrochen.';
+    currentJobId = null;
   }
 }
+
+// ── Neue Kampagne Modal ──
+function openNewCampaignModal() {
+  document.getElementById('new-campaign-modal').classList.remove('hidden');
+  document.body.style.overflow = 'hidden';
+}
+function closeNewCampaignModal() {
+  document.getElementById('new-campaign-modal').classList.add('hidden');
+  document.body.style.overflow = '';
+}
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeNewCampaignModal();
+});
+
+function updateCampaignType(type) {
+  const isCampaign = type === 'campaign';
+  const isSinglePost = type === 'single-post';
+  document.getElementById('nc-desc-row').classList.toggle('hidden', !isCampaign);
+  document.getElementById('nc-numposts-row').classList.toggle('hidden', !isCampaign);
+  document.getElementById('nc-research-row').classList.toggle('hidden', !isCampaign);
+  document.getElementById('nc-posttype-row').classList.toggle('hidden', !isSinglePost);
+  // Extra-Info nur fuer Reel-Einzelposts
+  if (!isSinglePost) document.getElementById('nc-extrainfo-row').classList.add('hidden');
+  else updatePostTypeFields();
+  // TikTok nur für Einzelposts anzeigen
+  document.getElementById('nc-platform-tiktok').classList.toggle('hidden', !isSinglePost);
+  if (!isSinglePost && document.getElementById('nc-platform').value === 'tiktok') {
+    document.getElementById('nc-platform').value = 'instagram';
+    updateBrandOptions();
+  }
+}
+
+function updateBrandOptions() {
+  const platform = document.getElementById('nc-platform').value;
+  const brand = document.getElementById('nc-brand');
+  if (platform === 'linkedin') {
+    brand.value = 'cw_linkedin';
+  } else {
+    brand.value = 'cw_social';
+  }
+}
+
+function updatePostTypeFields() {
+  const pt = document.getElementById('nc-post-type').value;
+  document.getElementById('nc-extrainfo-row').classList.toggle('hidden', pt !== 'reel_concept');
+}
+
+function startNewCampaign() {
+  const type = document.querySelector('input[name="campaign-type"]:checked').value;
+  const topic = document.getElementById('nc-topic').value.trim();
+  const errorEl = document.getElementById('nc-error');
+  const btn = document.getElementById('nc-submit-btn');
+
+  errorEl.classList.add('hidden');
+  if (!topic) {
+    errorEl.textContent = 'Bitte ein Thema eingeben.';
+    errorEl.classList.remove('hidden');
+    return;
+  }
+
+  let actionName;
+  if (type === 'single-post') actionName = 'single-post-headless';
+  else if (type === 'carousel') actionName = 'carousel';
+  else actionName = 'campaign-headless';
+
+  const body = {
+    action: actionName,
+    topic,
+    platform: document.getElementById('nc-platform').value,
+    brand: document.getElementById('nc-brand').value,
+  };
+
+  if (type === 'single-post') {
+    body.post_type = document.getElementById('nc-post-type').value;
+    const extraInfo = document.getElementById('nc-extra-info').value.trim();
+    if (extraInfo) body.extra_info = extraInfo;
+  }
+
+  if (type === 'campaign') {
+    body.num_posts = parseInt(document.getElementById('nc-num-posts').value, 10);
+    body.no_research = document.getElementById('nc-no-research').checked;
+  }
+
+  btn.textContent = 'Läuft...';
+  btn.disabled = true;
+
+  closeNewCampaignModal();
+  document.body.style.overflow = '';
+
+  // Script starten und Output zeigen
+  const panel = document.getElementById('script-panel');
+  const output = document.getElementById('script-output');
+  const title = document.getElementById('script-title');
+  panel.classList.remove('hidden');
+  output.textContent = '';
+  const typeLabels = {'single-post': 'Einzelpost', 'carousel': 'Carousel', 'campaign': 'Kampagne'};
+  title.textContent = (typeLabels[type] || type) + ' wird generiert...';
+  panel.scrollIntoView({behavior: 'smooth'});
+
+  if (eventSource) eventSource.close();
+
+  fetch('/api/social/run-script', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify(body)
+  })
+  .then(r => r.json())
+  .then(data => {
+    btn.textContent = 'Generieren starten';
+    btn.disabled = false;
+    if (!data.ok) { output.textContent = 'Fehler: ' + data.error; return; }
+    currentJobId = data.job_id;
+    eventSource = new EventSource(`/api/social/script-output/${data.job_id}`);
+    eventSource.onmessage = e => {
+      if (e.data.startsWith('[DONE')) {
+        title.textContent = 'Generierung abgeschlossen! Seite neu laden.';
+        eventSource.close();
+      } else {
+        output.textContent += e.data + '\n';
+        output.scrollTop = output.scrollHeight;
+      }
+    };
+  })
+  .catch(() => {
+    btn.textContent = 'Generieren starten';
+    btn.disabled = false;
+    output.textContent = 'Netzwerkfehler';
+  });
+}
+
+// ── Instagram Token Verwaltung ──
+function toggleTokenRenewal() {
+  document.getElementById('ig-token-renewal').classList.toggle('hidden');
+}
+
+function exchangeIgToken() {
+  const token = document.getElementById('ig-new-token').value.trim();
+  const btn = document.getElementById('ig-exchange-btn');
+  const result = document.getElementById('ig-token-result');
+
+  if (!token) {
+    result.className = 'text-sm rounded-lg p-3 bg-red-50 text-red-700';
+    result.textContent = 'Bitte einen Token einfuegen.';
+    result.classList.remove('hidden');
+    return;
+  }
+
+  btn.textContent = 'Wird verarbeitet...';
+  btn.disabled = true;
+  result.classList.add('hidden');
+
+  fetch('/api/social/instagram-exchange-token', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({token})
+  })
+  .then(r => r.json())
+  .then(data => {
+    btn.textContent = 'Token eintauschen';
+    btn.disabled = false;
+    result.classList.remove('hidden');
+
+    if (data.ok) {
+      result.className = 'text-sm rounded-lg p-3 bg-green-50 text-green-700';
+      result.textContent = data.message;
+      // Token-Karte nach 2s aktualisieren
+      setTimeout(() => location.reload(), 2000);
+    } else {
+      result.className = 'text-sm rounded-lg p-3 bg-red-50 text-red-700';
+      result.textContent = data.error || 'Unbekannter Fehler';
+    }
+  })
+  .catch(() => {
+    btn.textContent = 'Token eintauschen';
+    btn.disabled = false;
+    result.className = 'text-sm rounded-lg p-3 bg-red-50 text-red-700';
+    result.textContent = 'Netzwerkfehler';
+    result.classList.remove('hidden');
+  });
+}
+
+function refreshIgToken() {
+  const btn = document.getElementById('ig-refresh-btn');
+  btn.textContent = '...';
+  btn.disabled = true;
+
+  fetch('/api/social/instagram-refresh-token', {method: 'POST'})
+  .then(r => r.json())
+  .then(data => {
+    if (data.ok) {
+      btn.textContent = 'OK!';
+      btn.classList.add('text-green-600');
+      setTimeout(() => location.reload(), 1500);
+    } else {
+      btn.textContent = 'Fehlgeschlagen';
+      btn.classList.add('text-red-600');
+      // Bei Fehler: Token-Erneuerung oeffnen
+      document.getElementById('ig-token-renewal').classList.remove('hidden');
+      const result = document.getElementById('ig-token-result');
+      result.className = 'text-sm rounded-lg p-3 bg-yellow-50 text-yellow-700';
+      result.textContent = 'Auto-Refresh fehlgeschlagen: ' + (data.error || '') + ' Bitte neuen Token manuell eintauschen.';
+      result.classList.remove('hidden');
+      setTimeout(() => { btn.textContent = 'Refresh'; btn.disabled = false; btn.classList.remove('text-red-600'); }, 3000);
+    }
+  })
+  .catch(() => {
+    btn.textContent = 'Fehler';
+    setTimeout(() => { btn.textContent = 'Refresh'; btn.disabled = false; }, 2000);
+  });
+}
+
+// ── Reschedule-Kalender ──
+var _reschedState = {month: 0, year: 0, scheduled: {}, platform: '', queueIndex: -1};
+
+function _reschedFmtDate(d) {
+  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+}
+
+function openRescheduleCalendar(platform, queueIndex, currentDateTime) {
+  _reschedState.platform = platform;
+  _reschedState.queueIndex = queueIndex;
+  _reschedState.scheduled = {};
+
+  // Parse current date/time
+  var now = new Date();
+  if (currentDateTime) {
+    var parts = currentDateTime.split('T');
+    if (parts.length === 2) {
+      document.getElementById('resched-date').value = parts[0];
+      document.getElementById('resched-time').value = parts[1];
+      var d = new Date(parts[0]);
+      _reschedState.month = d.getMonth();
+      _reschedState.year = d.getFullYear();
+    } else {
+      _reschedState.month = now.getMonth();
+      _reschedState.year = now.getFullYear();
+    }
+  } else {
+    _reschedState.month = now.getMonth();
+    _reschedState.year = now.getFullYear();
+  }
+
+  document.getElementById('resched-error').classList.add('hidden');
+  document.getElementById('reschedule-modal').classList.remove('hidden');
+  document.body.style.overflow = 'hidden';
+
+  // Load scheduled posts for calendar dots
+  fetch('/api/social/scheduled-posts')
+    .then(function(r) { return r.json(); })
+    .then(function(posts) {
+      _reschedState.scheduled = {};
+      posts.forEach(function(p) {
+        if (!p.scheduled_at) return;
+        var dk = p.scheduled_at.slice(0, 10);
+        var tm = p.scheduled_at.slice(11, 16);
+        if (!_reschedState.scheduled[dk]) _reschedState.scheduled[dk] = [];
+        _reschedState.scheduled[dk].push({platform: p.platform, time: tm});
+      });
+      _reschedRenderCal();
+
+      // Best-time auto-select
+      var cb = document.getElementById('resched-best-time');
+      if (cb && cb.checked) {
+        _reschedSetBestTime();
+      }
+    })
+    .catch(function() { _reschedRenderCal(); });
+}
+
+function closeRescheduleModal() {
+  document.getElementById('reschedule-modal').classList.add('hidden');
+  document.body.style.overflow = '';
+}
+
+function _reschedGetBestTimes(platform, dayOfWeek) {
+  var isWeekend = (dayOfWeek === 0 || dayOfWeek === 6);
+  if (platform === 'linkedin') {
+    return isWeekend ? ['09:00', '10:30', '07:30'] : ['10:00', '08:30', '12:00'];
+  } else {
+    return isWeekend ? ['10:00', '17:00', '14:00'] : ['10:00', '13:00', '17:00'];
+  }
+}
+
+function _reschedSetBestTime() {
+  var now = new Date();
+  now.setDate(now.getDate() + 1);
+  for (var off = 0; off < 42; off++) {
+    var cand = new Date(now);
+    cand.setDate(cand.getDate() + off);
+    var dStr = _reschedFmtDate(cand);
+    var existing = (_reschedState.scheduled[dStr] || []).filter(function(e) { return e.platform === _reschedState.platform; });
+    if (existing.length === 0) {
+      var bestTimes = _reschedGetBestTimes(_reschedState.platform, cand.getDay());
+      document.getElementById('resched-date').value = dStr;
+      document.getElementById('resched-time').value = bestTimes[0];
+      // Navigate calendar to that month
+      _reschedState.month = cand.getMonth();
+      _reschedState.year = cand.getFullYear();
+      _reschedRenderCal();
+      return;
+    }
+  }
+}
+
+function reschedBestTime() {
+  var cb = document.getElementById('resched-best-time');
+  if (cb && cb.checked) {
+    _reschedSetBestTime();
+  }
+}
+
+function reschedCalNav(delta) {
+  _reschedState.month += delta;
+  if (_reschedState.month > 11) { _reschedState.month = 0; _reschedState.year++; }
+  if (_reschedState.month < 0) { _reschedState.month = 11; _reschedState.year--; }
+  _reschedRenderCal();
+}
+
+function reschedDateChanged() {
+  var dateVal = document.getElementById('resched-date').value;
+  if (dateVal) {
+    var d = new Date(dateVal);
+    _reschedState.month = d.getMonth();
+    _reschedState.year = d.getFullYear();
+  }
+  _reschedRenderCal();
+}
+
+function _reschedRenderCal() {
+  var monthNames = ['Januar','Februar','M\u00e4rz','April','Mai','Juni',
+                    'Juli','August','September','Oktober','November','Dezember'];
+  var label = document.getElementById('resched-cal-label');
+  if (label) label.textContent = monthNames[_reschedState.month] + ' ' + _reschedState.year;
+
+  var container = document.getElementById('resched-cal-days');
+  if (!container) return;
+  container.innerHTML = '';
+
+  var firstDay = new Date(_reschedState.year, _reschedState.month, 1);
+  var startDow = firstDay.getDay();
+  startDow = startDow === 0 ? 6 : startDow - 1;
+
+  var daysInMonth = new Date(_reschedState.year, _reschedState.month + 1, 0).getDate();
+  var today = _reschedFmtDate(new Date());
+  var selectedDate = document.getElementById('resched-date').value || '';
+
+  for (var i = 0; i < startDow; i++) {
+    container.appendChild(document.createElement('div'));
+  }
+
+  for (var day = 1; day <= daysInMonth; day++) {
+    var dateStr = _reschedState.year + '-' + String(_reschedState.month+1).padStart(2,'0') + '-' + String(day).padStart(2,'0');
+    var dow = (startDow + day - 1) % 7;
+    var isWeekend = dow >= 5;
+    var isToday = dateStr === today;
+    var isPast = dateStr < today;
+    var isSelected = dateStr === selectedDate;
+    var existing = _reschedState.scheduled[dateStr] || [];
+    var hasIG = existing.some(function(e) { return e.platform === 'instagram'; });
+    var hasLI = existing.some(function(e) { return e.platform === 'linkedin'; });
+
+    var cell = document.createElement('div');
+    cell.style.cssText = 'padding:3px 1px;border-radius:6px;min-height:36px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:12px;cursor:pointer;';
+
+    if (isPast) {
+      cell.style.color = '#d1d5db';
+      cell.style.cursor = 'default';
+    } else if (isSelected) {
+      cell.style.fontWeight = 'bold';
+      cell.style.color = '#fff';
+      cell.style.background = '#2563eb';
+    } else if (isToday) {
+      cell.style.fontWeight = 'bold';
+      cell.style.color = '#047857';
+      cell.style.background = '#ecfdf5';
+      cell.style.outline = '2px solid #34d399';
+      cell.style.outlineOffset = '-2px';
+    } else if (isWeekend) {
+      cell.style.color = '#6b7280';
+    } else {
+      cell.style.color = '#374151';
+    }
+
+    if (!isPast && !isSelected && (hasIG || hasLI)) {
+      cell.style.background = '#fffbeb';
+    }
+
+    if (existing.length > 0) {
+      cell.title = existing.map(function(e) { return e.platform + ' ' + e.time; }).join(', ');
+    }
+
+    if (!isPast) {
+      cell.onclick = (function(ds) {
+        return function() {
+          document.getElementById('resched-date').value = ds;
+          _reschedRenderCal();
+        };
+      })(dateStr);
+    }
+
+    var dayNum = document.createElement('span');
+    dayNum.textContent = day;
+    cell.appendChild(dayNum);
+
+    if (hasIG || hasLI) {
+      var dotRow = document.createElement('div');
+      dotRow.style.cssText = 'display:flex;justify-content:center;gap:2px;margin-top:2px;';
+      if (hasIG) {
+        var dot = document.createElement('span');
+        dot.style.cssText = 'width:6px;height:6px;border-radius:50%;background:#a78bfa;display:block;';
+        dotRow.appendChild(dot);
+      }
+      if (hasLI) {
+        var dot2 = document.createElement('span');
+        dot2.style.cssText = 'width:6px;height:6px;border-radius:50%;background:#60a5fa;display:block;';
+        dotRow.appendChild(dot2);
+      }
+      cell.appendChild(dotRow);
+    }
+
+    container.appendChild(cell);
+  }
+}
+
+function submitReschedule() {
+  var dateVal = document.getElementById('resched-date').value;
+  var timeVal = document.getElementById('resched-time').value;
+  var errorEl = document.getElementById('resched-error');
+  var btn = document.getElementById('resched-submit-btn');
+
+  if (!dateVal || !timeVal) {
+    errorEl.textContent = 'Bitte Datum und Uhrzeit auswaehlen.';
+    errorEl.classList.remove('hidden');
+    return;
+  }
+
+  var scheduledAt = dateVal + 'T' + timeVal + ':00';
+  btn.textContent = 'Wird gespeichert...';
+  btn.disabled = true;
+  errorEl.classList.add('hidden');
+
+  fetch('/api/social/reschedule-post', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({
+      platform: _reschedState.platform,
+      queue_index: _reschedState.queueIndex,
+      scheduled_at: scheduledAt
+    })
+  })
+  .then(function(r) { return r.json(); })
+  .then(function(data) {
+    btn.textContent = 'Umplanen';
+    btn.disabled = false;
+    if (data.ok) {
+      // Update the queue button text
+      var qBtn = document.getElementById('qtime-' + _reschedState.platform + '-' + _reschedState.queueIndex);
+      if (qBtn) {
+        qBtn.textContent = (dateVal + ' ' + timeVal);
+        qBtn.style.color = '#16a34a';
+        setTimeout(function() { qBtn.style.color = ''; }, 2000);
+      }
+      closeRescheduleModal();
+    } else {
+      errorEl.textContent = 'Fehler: ' + (data.error || 'Unbekannt');
+      errorEl.classList.remove('hidden');
+    }
+  })
+  .catch(function() {
+    btn.textContent = 'Umplanen';
+    btn.disabled = false;
+    errorEl.textContent = 'Netzwerkfehler';
+    errorEl.classList.remove('hidden');
+  });
+}
+
+// ESC schliesst Reschedule-Modal
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape' && !document.getElementById('reschedule-modal').classList.contains('hidden')) {
+    closeRescheduleModal();
+  }
+});
 </script>
 {% endblock %}

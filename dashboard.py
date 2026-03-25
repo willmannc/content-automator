@@ -121,136 +121,15 @@ def _check_status():
 
 # ── Routes ───────────────────────────────────────────────────────
 
-def _load_campaigns():
-    """Laedt Kampagnen-Liste."""
-    try:
-        from social.campaign_manager import CampaignManager
-        return CampaignManager().list_campaigns()
-    except Exception:
-        return []
 
 
-def _load_queues():
-    """Laedt Queue-Daten."""
-    queues = {}
-    for q_name, key in [("instagram_queue", "instagram"), ("linkedin_queue", "linkedin"),
-                         ("instagram_story_queue", "stories")]:
-        q_path = BASE_DIR / f"{q_name}.yaml"
-        if q_path.exists():
-            with open(q_path, encoding="utf-8") as f:
-                data = yaml.safe_load(f)
-            if isinstance(data, list):
-                queues[key] = data
-            elif isinstance(data, dict) and "posts" in data:
-                queues[key] = data["posts"]
-            else:
-                queues[key] = []
-        else:
-            queues[key] = []
-    return queues
 
-
-def _load_trend_status():
-    """Laedt Trend-Research-Status."""
-    path = BASE_DIR / "output" / "trend_status.yaml"
-    if path.exists():
-        with open(path, encoding="utf-8") as f:
-            return yaml.safe_load(f) or {}
-    return {}
-
-
-def _load_trend_topics():
-    """Laedt aktuelle Trend-Themen aus dem Output."""
-    topics = []
-    output_dir = BASE_DIR / "output" / "trend_research"
-    if output_dir.exists():
-        for f in sorted(output_dir.glob("*.yaml"), reverse=True)[:20]:
-            try:
-                with open(f, encoding="utf-8") as fh:
-                    data = yaml.safe_load(fh)
-                if isinstance(data, dict):
-                    topics.append(data)
-                elif isinstance(data, list):
-                    topics.extend(data[:5])
-            except Exception:
-                pass
-    return topics[:20]
-
-
-def _count_archive():
-    """Zaehlt archivierte Kampagnen."""
-    d = BASE_DIR / "campaigns" / "_archiv"
-    return len(list(d.iterdir())) if d.exists() else 0
 
 
 # ── Routes ───────────────────────────────────────────────────────
 
-@app.route("/")
-def index():
-    campaigns = _load_campaigns()
-    queues = _load_queues()
-    nl_sources = _read_yaml(NEWSLETTER_YAML)
-    trend_status = _load_trend_status()
-    status = _check_status()
-    archive_count = _count_archive()
-
-    queue_ig = len(queues.get("instagram", []))
-    queue_li = len(queues.get("linkedin", []))
-    sources = (nl_sources or {}).get("sources", [])
-
-    return render_template("index.html",
-        active_page="index",
-        campaigns=campaigns,
-        archive_count=archive_count,
-        queue_total=queue_ig + queue_li,
-        queue_ig=queue_ig, queue_li=queue_li,
-        source_count=len(sources),
-        source_active=sum(1 for s in sources if s.get("enabled", True)),
-        trend_last=trend_status.get("last_run", ""),
-        status=status,
-    )
 
 
-@app.route("/social")
-def social_page():
-    campaigns = _load_campaigns()
-    queues = _load_queues()
-    return render_template("social.html",
-        active_page="social",
-        campaigns=campaigns,
-        queues=queues,
-        archive_count=_count_archive(),
-    )
-
-
-@app.route("/trends")
-def trends_page():
-    return render_template("trends.html",
-        active_page="trends",
-        trend_status=_load_trend_status(),
-        topics=_load_trend_topics(),
-    )
-
-
-@app.route("/website")
-def website_page():
-    nl_sources = _read_yaml(NEWSLETTER_YAML)
-    nl_status_path = BASE_DIR / "output" / "newsletter_status.yaml"
-    nl_status = {}
-    if nl_status_path.exists():
-        with open(nl_status_path, encoding="utf-8") as f:
-            nl_status = yaml.safe_load(f) or {}
-
-    # WordPress Drafts (falls WP konfiguriert)
-    drafts = []
-    # TODO: WP-Drafts laden wenn WP konfiguriert
-
-    return render_template("website.html",
-        active_page="website",
-        nl_sources=nl_sources,
-        nl_status=nl_status,
-        drafts=drafts,
-    )
 
 
 @app.route("/config")
@@ -557,6 +436,387 @@ def generate_color_scheme():
         },
     }
     return jsonify({"ok": True, "scheme": scheme})
+
+
+
+# ── Reader Imports ─────────────────────────────────────────────
+import sys
+import json
+import time
+import signal
+import subprocess
+import threading
+from flask import Response, send_file
+
+sys.path.insert(0, str(BASE_DIR))
+from readers import social_campaign_reader, social_queues, social_review, trend_status
+
+CAMPAIGNS_DIR = BASE_DIR / "campaigns"
+SINGLE_POSTS_DIR = BASE_DIR / "single_posts"
+
+# Background script jobs
+_running_jobs = {}
+
+
+# ── Page Routes ────────────────────────────────────────────────
+
+@app.route("/")
+def index():
+    stats = social_queues.get_stats()
+    campaigns = social_queues.get_campaigns()
+    archived = social_queues.get_archived_campaigns()
+    nl_sources = _read_yaml(NEWSLETTER_YAML)
+    status = _check_status()
+    sources = (nl_sources or {}).get("sources", [])
+    return render_template("index.html",
+        active_page="index",
+        campaigns=campaigns,
+        archive_count=len(archived),
+        queue_total=stats.get("total", 0),
+        queue_ig=stats.get("instagram", 0),
+        queue_li=stats.get("linkedin", 0),
+        source_count=len(sources),
+        source_active=sum(1 for s in sources if s.get("enabled", True)),
+        trend_last="",
+        status=status,
+    )
+
+
+@app.route("/social")
+def social_page():
+    stats = social_queues.get_stats()
+    queues = social_queues.get_all_queues()
+    campaigns = social_queues.get_campaigns()
+    archived = social_queues.get_archived_campaigns()
+    return render_template("social.html",
+                           active_page="social",
+                           stats=stats, queues=queues, campaigns=campaigns,
+                           archived=archived,
+                           token_status={"status": "unknown"},
+                           config=type("C", (), {"POLL_SOCIAL": 120})())
+
+
+@app.route("/social/campaign/<path:campaign_id>")
+def social_campaign_page(campaign_id):
+    campaign = social_campaign_reader.get_campaign_detail(campaign_id)
+    if not campaign:
+        return "Kampagne nicht gefunden", 404
+    review = social_review.get_campaign_review_summary(campaign_id)
+    return render_template("social_campaign.html",
+                           active_page="social",
+                           campaign=campaign, review=review,
+                           config=type("C", (), {"POLL_SOCIAL": 120})())
+
+
+@app.route("/trends")
+def trends_page():
+    status = trend_status.get_trend_status()
+    ideas = trend_status.get_trend_ideas()
+    return render_template("trends.html",
+                           active_page="trends",
+                           trend=status, ideas=ideas,
+                           config=type("C", (), {"POLL_SOCIAL": 120})())
+
+
+# ── Partials ───────────────────────────────────────────────────
+
+@app.route("/partials/social-stats")
+def partial_social_stats():
+    stats = social_queues.get_stats()
+    return render_template("partials/social_stats.html", stats=stats)
+
+
+@app.route("/partials/social-queue/<platform>")
+def partial_social_queue(platform):
+    queue = social_queues.get_queue(platform)
+    return render_template("partials/social_queue.html", platform=platform, queue=queue)
+
+
+@app.route("/partials/social-post/<campaign_id>/<post_name>")
+def partial_social_post(campaign_id, post_name):
+    post = social_campaign_reader.get_post_detail(campaign_id, post_name)
+    if not post:
+        return "Post nicht gefunden", 404
+    return render_template("partials/social_post_detail.html", post=post)
+
+
+@app.route("/partials/trend-banner")
+def partial_trend_banner():
+    status = trend_status.get_trend_status()
+    return render_template("partials/trend_banner.html", trend=status)
+
+
+@app.route("/partials/website-drafts")
+def partial_website_drafts():
+    try:
+        from readers import website_content
+        drafts = website_content.get_recent_drafts()
+    except Exception:
+        drafts = []
+    return render_template("partials/website_drafts.html", drafts=drafts)
+
+
+# ── Trends API ─────────────────────────────────────────────────
+
+@app.route("/api/trends/approve-idea", methods=["POST"])
+def api_approve_idea():
+    data = request.json
+    trend_status.approve_idea(data["trend_date"], data["idea_id"])
+    return jsonify({"ok": True})
+
+
+@app.route("/api/trends/reject-idea", methods=["POST"])
+def api_reject_idea():
+    data = request.json
+    trend_status.reject_idea(data["trend_date"], data["idea_id"])
+    return jsonify({"ok": True})
+
+
+@app.route("/api/trends/reset-idea", methods=["POST"])
+def api_reset_idea():
+    data = request.json
+    trend_status.reset_idea(data["trend_date"], data["idea_id"])
+    return jsonify({"ok": True})
+
+
+@app.route("/api/trends/update-idea", methods=["POST"])
+def api_update_idea():
+    data = request.json
+    trend_status.update_idea(data["trend_date"], data["idea_id"], data)
+    return jsonify({"ok": True})
+
+
+@app.route("/api/trends/add-idea", methods=["POST"])
+def api_add_idea():
+    data = request.json
+    trend_status.add_custom_idea(data["trend_date"], data)
+    return jsonify({"ok": True})
+
+
+@app.route("/api/trends/delete-idea", methods=["POST"])
+def api_delete_idea():
+    data = request.json
+    trend_status.delete_idea(data["trend_date"], data["idea_id"])
+    return jsonify({"ok": True})
+
+
+@app.route("/api/trends/articles/<trend_date>")
+def api_trend_articles(trend_date):
+    articles = trend_status.get_trend_articles(trend_date)
+    return jsonify(articles)
+
+
+@app.route("/api/trends/approve-article", methods=["POST"])
+def api_approve_article():
+    data = request.json
+    trend_status.approve_article(data["trend_date"], data["idea_id"])
+    return jsonify({"ok": True})
+
+
+@app.route("/api/trends/save-article", methods=["POST"])
+def api_save_article():
+    data = request.json
+    trend_status.save_article_html(data["trend_date"], data["idea_id"], data["html"])
+    return jsonify({"ok": True})
+
+
+# ── Website + Social Media Routes ──────────────────────────────
+
+@app.route("/website")
+def website_page():
+    try:
+        from readers import website_content
+        drafts = website_content.get_recent_drafts()
+    except Exception:
+        drafts = []
+    nl_sources = _read_yaml(NEWSLETTER_YAML)
+    return render_template("website.html",
+                           active_page="website",
+                           drafts=drafts, nl_sources=nl_sources,
+                           nl_status={},
+                           config=type("C", (), {"POLL_SOCIAL": 120})())
+
+
+# ── Media Serving ──────────────────────────────────────────────
+
+@app.route("/media/social/<path:filepath>")
+def serve_social_media(filepath):
+    if ".." in filepath:
+        return "Forbidden", 403
+    path = CAMPAIGNS_DIR / filepath
+    if not path.exists():
+        return "Not found", 404
+    return send_file(path)
+
+
+@app.route("/media/single-post/<path:filepath>")
+def serve_single_post_media(filepath):
+    if ".." in filepath:
+        return "Forbidden", 403
+    path = SINGLE_POSTS_DIR / filepath
+    if not path.exists():
+        return "Not found", 404
+    return send_file(path)
+
+
+# ── Social API Routes ─────────────────────────────────────────
+
+@app.route("/api/social/save-text", methods=["POST"])
+def api_save_text():
+    data = request.json
+    social_campaign_reader.save_post_text(
+        data["campaign_id"], data["post_name"], data["field"], data["content"])
+    return jsonify({"ok": True})
+
+
+@app.route("/api/social/save-style", methods=["POST"])
+def api_save_style():
+    data = request.json
+    ok = social_campaign_reader.save_style_override(
+        data["campaign_id"], data["post_name"],
+        data["field_key"], data["prop"], data.get("value"))
+    return jsonify({"ok": ok})
+
+
+@app.route("/api/social/approve-post", methods=["POST"])
+def api_approve_post():
+    data = request.json
+    social_review.approve_post(data["campaign_id"], data["post_name"])
+    return jsonify({"ok": True})
+
+
+@app.route("/api/social/reject-post", methods=["POST"])
+def api_reject_post():
+    data = request.json
+    social_review.reject_post(data["campaign_id"], data["post_name"],
+                               data.get("feedback", ""))
+    return jsonify({"ok": True})
+
+
+@app.route("/api/social/schedule-post", methods=["POST"])
+def api_schedule_post():
+    data = request.json
+    social_queues.schedule_post(data["campaign_id"], data["post_name"],
+                                 data["platform"], data.get("scheduled_at"))
+    return jsonify({"ok": True})
+
+
+@app.route("/api/social/reschedule-post", methods=["POST"])
+def api_reschedule_post():
+    data = request.json
+    social_queues.reschedule_post(data["platform"], data["queue_index"],
+                                   data["scheduled_at"])
+    return jsonify({"ok": True})
+
+
+@app.route("/api/social/unschedule-post", methods=["POST"])
+def api_unschedule_post():
+    data = request.json
+    social_queues.unschedule_post(data["platform"], data["queue_index"])
+    return jsonify({"ok": True})
+
+
+@app.route("/api/social/scheduled-posts")
+def api_scheduled_posts():
+    posts = social_queues.get_all_scheduled()
+    return jsonify(posts)
+
+
+# ── Script Runner (SSE) ───────────────────────────────────────
+
+SCRIPT_MAP = {
+    "process-instagram": "venv/bin/python3 -m social.instagram_scheduler process",
+    "process-instagram-stories": "venv/bin/python3 -m social.instagram_scheduler stories",
+    "process-linkedin": "venv/bin/python3 -m social.linkedin_scheduler process",
+    "process-tiktok": "venv/bin/python3 -m social.tiktok_publisher process",
+    "process-youtube": "venv/bin/python3 -m social.youtube_publisher process",
+    "campaign-headless": "venv/bin/python3 main.py --campaign-headless",
+    "newsletter-create": "venv/bin/python3 main.py --newsletter",
+    "newsletter-social": "venv/bin/python3 main.py --newsletter-social",
+    "trend-pipeline": "venv/bin/python3 -m social.trend_sm_pipeline",
+    "trend-articles": "venv/bin/python3 -m social.trend_article_creator",
+    "trend-write-articles": "venv/bin/python3 -m social.trend_article_creator --write",
+    "trend-publish-articles": "venv/bin/python3 -m social.trend_article_creator --publish",
+    "trend-social": "venv/bin/python3 -m social.trend_sm_pipeline --social-only",
+    "re-render": "venv/bin/python3 -m social.campaign_generator --re-render",
+}
+
+
+@app.route("/api/social/run-script", methods=["POST"])
+def api_run_script():
+    data = request.json or {}
+    action = data.get("action", "")
+    campaign_id = data.get("campaign_id", "")
+    extra = data.get("extra", {})
+
+    cmd_template = SCRIPT_MAP.get(action)
+    if not cmd_template:
+        return jsonify({"error": f"Unknown action: {action}"}), 400
+
+    cmd = cmd_template
+    if campaign_id:
+        cmd += f" --id {campaign_id}"
+    for k, v in extra.items():
+        cmd += f" --{k} {v}"
+
+    job_id = f"job_{int(time.time()*1000)}"
+
+    proc = subprocess.Popen(
+        cmd, shell=True, cwd=str(BASE_DIR),
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+        text=True, bufsize=1,
+    )
+    _running_jobs[job_id] = {"proc": proc, "output": [], "done": False, "rc": None}
+
+    def _reader():
+        for line in proc.stdout:
+            line = line.rstrip()
+            _running_jobs[job_id]["output"].append(line)
+        proc.wait()
+        _running_jobs[job_id]["done"] = True
+        _running_jobs[job_id]["rc"] = proc.returncode
+
+    t = threading.Thread(target=_reader, daemon=True)
+    t.start()
+
+    return jsonify({"job_id": job_id})
+
+
+@app.route("/api/social/script-output/<job_id>")
+def api_script_output(job_id):
+    job = _running_jobs.get(job_id)
+    if not job:
+        return "Job not found", 404
+
+    def generate():
+        sent = 0
+        while True:
+            lines = job["output"][sent:]
+            for line in lines:
+                # Strip ANSI colors
+                clean = re.sub(r"\x1b\[[0-9;]*m", "", line)
+                clean = re.sub(r"\033\[[0-9;]*m", "", clean)
+                yield f"data: {clean}\n\n"
+                sent += 1
+            if job["done"]:
+                yield f"data: [DONE:rc={job['rc']}]\n\n"
+                break
+            time.sleep(0.5)
+
+    return Response(generate(), mimetype="text/event-stream",
+                    headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
+
+
+@app.route("/api/social/script/<job_id>", methods=["DELETE"])
+def api_cancel_script(job_id):
+    job = _running_jobs.get(job_id)
+    if not job:
+        return jsonify({"error": "Job not found"}), 404
+    proc = job["proc"]
+    if proc.poll() is None:
+        os.killpg(os.getpgid(proc.pid), signal.SIGTERM)
+    return jsonify({"ok": True})
+
 
 
 if __name__ == "__main__":
