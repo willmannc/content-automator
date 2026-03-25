@@ -270,6 +270,40 @@ def get_archived_campaigns(archive_type=None):
     return result
 
 
+def archive_completed():
+    """Verschiebt abgeschlossene Kampagnen ins Archiv.
+
+    Eine Kampagne gilt als abgeschlossen wenn kein Post mehr
+    'generated', 'text_generated', 'text_approved', 'scheduled' hat —
+    also nur noch 'published', 'posted', 'rejected' oder 'failed'.
+    """
+    import shutil
+    campaigns_dir = SOCIAL_CAMPAIGNS
+    archive_dir = campaigns_dir / "_archiv"
+    archive_dir.mkdir(exist_ok=True)
+
+    active_statuses = {"generated", "text_generated", "text_approved", "scheduled", "approved"}
+    archived_count = 0
+
+    for d in sorted(campaigns_dir.iterdir()):
+        if not d.is_dir() or d.name.startswith("_"):
+            continue
+
+        statuses = _count_post_statuses(d)
+        if not statuses:
+            continue  # Leere Kampagne ignorieren
+
+        has_active = any(st in active_statuses for st in statuses)
+        if not has_active:
+            dest = archive_dir / d.name
+            if dest.exists():
+                shutil.rmtree(dest)
+            shutil.move(str(d), str(dest))
+            archived_count += 1
+
+    return archived_count
+
+
 def _count_post_statuses(campaign_folder):
     """Zaehlt Post-Status aus post_info.yaml Dateien einer Kampagne."""
     posts_dir = campaign_folder / "posts"

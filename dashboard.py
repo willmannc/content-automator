@@ -325,10 +325,8 @@ def operations():
 @app.route("/api/archive-campaigns", methods=["POST"])
 def api_archive():
     """Archiviert abgeschlossene Kampagnen."""
-    from social.campaign_manager import CampaignManager
-    mgr = CampaignManager()
-    archived = mgr.archive_finished()
-    return jsonify({"ok": True, "archived": archived, "count": len(archived)})
+    count = social_queues.archive_completed()
+    return jsonify({"ok": True, "count": count})
 
 
 @app.route("/api/newsletter/add-source", methods=["POST"])
