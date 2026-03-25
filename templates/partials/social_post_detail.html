@@ -362,7 +362,7 @@
       <script>
       (function() {
         const safe = '{{ post.post_name | replace("/", "-") }}';
-        const brandId = '{{ post.brand or ("cw_linkedin" if "linkedin" in (post.post_name or "") else "cw_social") }}';
+        const brandId = '{{ post.brand or ("default_linkedin" if "linkedin" in (post.post_name or "") else "default") }}';
         const sel = document.getElementById('theme-select-' + safe);
         const preview = document.getElementById('theme-preview-' + safe);
         fetch('/api/social/themes/' + brandId)

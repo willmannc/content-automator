@@ -482,16 +482,34 @@ def index():
     )
 
 
+def _load_brands():
+    """Laedt alle verfuegbaren Brands aus dem brands/ Verzeichnis."""
+    brands_dir = BASE_DIR / "brands"
+    brands = []
+    if brands_dir.exists():
+        for d in sorted(brands_dir.iterdir()):
+            if d.is_dir() and (d / "brand.yaml").exists():
+                with open(d / "brand.yaml", encoding="utf-8") as f:
+                    data = yaml.safe_load(f) or {}
+                brands.append({
+                    "id": data.get("brand_id", d.name),
+                    "name": data.get("display_name", d.name),
+                    "dir": d.name,
+                })
+    return brands
+
+
 @app.route("/social")
 def social_page():
     stats = social_queues.get_stats()
     queues = social_queues.get_all_queues()
     campaigns = social_queues.get_campaigns()
     archived = social_queues.get_archived_campaigns()
+    brands = _load_brands()
     return render_template("social.html",
                            active_page="social",
                            stats=stats, queues=queues, campaigns=campaigns,
-                           archived=archived,
+                           archived=archived, brands=brands,
                            token_status={"status": "unknown"},
                            config=type("C", (), {"POLL_SOCIAL": 120})())
 

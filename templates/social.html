@@ -354,8 +354,9 @@
             <label class="block text-sm font-medium text-gray-700 mb-1">Brand</label>
             <select id="nc-brand"
                     class="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-300">
-              <option value="cw_social">cw_social (Instagram)</option>
-              <option value="cw_linkedin">cw_linkedin (LinkedIn)</option>
+              {% for b in brands %}
+              <option value="{{ b.id }}">{{ b.name }}</option>
+              {% endfor %}
             </select>
           </div>
         </div>
@@ -568,10 +569,15 @@ function updateCampaignType(type) {
 function updateBrandOptions() {
   const platform = document.getElementById('nc-platform').value;
   const brand = document.getElementById('nc-brand');
-  if (platform === 'linkedin') {
-    brand.value = 'cw_linkedin';
-  } else {
-    brand.value = 'cw_social';
+  const opts = brand.options;
+  // Waehle den ersten Brand der zur Plattform passt (linkedin im Namen)
+  for (let i = 0; i < opts.length; i++) {
+    if (platform === 'linkedin' && opts[i].text.toLowerCase().includes('linkedin')) {
+      brand.selectedIndex = i; return;
+    }
+    if (platform !== 'linkedin' && !opts[i].text.toLowerCase().includes('linkedin')) {
+      brand.selectedIndex = i; return;
+    }
   }
 }
 
