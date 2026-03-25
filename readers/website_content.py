@@ -16,11 +16,11 @@ from pathlib import Path
 
 import yaml
 
-import os; from pathlib import Path; _BASE = Path(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import config
 
 # ── Website-Repo einbinden ────────────────────────────────────────────────
 
-WEBSITE_PATH = str(_BASE)
+WEBSITE_PATH = str(getattr(config, 'WEBSITE_PATH', None) or os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 if os.path.isdir(WEBSITE_PATH):
     sys.path.insert(0, WEBSITE_PATH)
@@ -200,7 +200,7 @@ def generate_image(title: str, description: str = "",
     img_gen = clients["img_gen"]
     uploader = clients["uploader"]
 
-    out_dir = os.path.join(str(_BASE), "output", "wizard_images")
+    out_dir = os.path.join(str(config.WEBSITE_PATH), "output", "wizard_images")
     os.makedirs(out_dir, exist_ok=True)
 
     if not custom_prompt:
