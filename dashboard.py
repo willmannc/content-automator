@@ -146,11 +146,12 @@ def config_page():
     linkedin_templates = _list_files(BASE_DIR / "brands" / "default_linkedin" / "templates" / "layouts", "*.html")
     linkedin_assets = _list_files(BASE_DIR / "brands" / "default_linkedin" / "assets")
 
+    brands = _load_brands()
     return render_template("config.html",
         active_page="config",
         env=env, brand=brand, social_brand=social_brand,
         linkedin_brand=linkedin_brand, newsletter=newsletter,
-        status=status,
+        status=status, brands=brands,
         social_templates=social_templates, social_assets=social_assets,
         linkedin_templates=linkedin_templates, linkedin_assets=linkedin_assets,
     )
@@ -367,6 +368,30 @@ def api_config_save_text():
     try:
         full_path.write_text(content, encoding="utf-8")
         return jsonify({"ok": True, "message": f"{label} gespeichert"})
+    except Exception as e:
+        return jsonify({"ok": False, "error": str(e)}), 500
+
+
+@app.route("/api/config/analyze-brand", methods=["POST"])
+def api_analyze_brand():
+    """Startet die Brand-Analyse fuer eine Brand-ID."""
+    data = request.get_json(force=True)
+    brand_id = data.get("brand_id", "default")
+
+    # Validierung
+    brand_dir = BASE_DIR / "brands" / brand_id
+    if not brand_dir.is_dir():
+        return jsonify({"ok": False, "error": f"Brand '{brand_id}' nicht gefunden"}), 404
+
+    try:
+        from social.content_generator import analyze_brand_examples
+        result = analyze_brand_examples(brand_id)
+        return jsonify({
+            "ok": True,
+            "summary": result.get("summary", ""),
+            "rules": result.get("rules", []),
+            "analyzed_files": result.get("analyzed_files", 0),
+        })
     except Exception as e:
         return jsonify({"ok": False, "error": str(e)}), 500
 

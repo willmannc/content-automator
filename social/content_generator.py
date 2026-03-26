@@ -1077,6 +1077,137 @@ Antworte NUR mit der Regel, kein anderer Text."""}],
     return rule
 
 
+def analyze_brand_examples(brand_id: str) -> dict:
+    """Analysiert Beispielbilder und brand_guide.md, extrahiert Design-Regeln.
+
+    Liest liked/ und disliked/ Bilder + brand_guide.md und laesst Claude
+    daraus konkrete, anwendbare Design-Regeln fuer die Slide-Generierung ableiten.
+    Ergebnis wird in learned_rules.yaml gespeichert.
+
+    Returns:
+        dict mit 'rules' (Liste), 'summary' (Kurzbeschreibung), 'analyzed_files' (Anzahl)
+    """
+    import os
+    import base64
+    import yaml
+
+    brand_dir = os.path.join("brands", brand_id)
+    examples_dir = os.path.join(brand_dir, "examples")
+
+    if not os.path.isdir(examples_dir):
+        return {"rules": [], "summary": "Kein examples/ Ordner gefunden", "analyzed_files": 0}
+
+    # 1. Brand-Guide laden
+    guide_text = ""
+    guide_path = os.path.join(examples_dir, "brand_guide.md")
+    if os.path.exists(guide_path):
+        import re
+        with open(guide_path, "r", encoding="utf-8") as f:
+            raw = f.read()
+        guide_text = re.sub(r"<!--.*?-->", "", raw, flags=re.DOTALL).strip()
+
+    # 2. Beispielbilder laden (als base64 fuer Claude Vision)
+    liked_images = []
+    disliked_images = []
+    for sub, target in [("liked", liked_images), ("disliked", disliked_images)]:
+        sub_dir = os.path.join(examples_dir, sub)
+        if not os.path.isdir(sub_dir):
+            continue
+        for fname in sorted(os.listdir(sub_dir)):
+            if not fname.lower().endswith((".png", ".jpg", ".jpeg", ".webp")):
+                continue
+            fpath = os.path.join(sub_dir, fname)
+            try:
+                with open(fpath, "rb") as f:
+                    img_data = base64.standard_b64encode(f.read()).decode("ascii")
+                ext = fname.rsplit(".", 1)[-1].lower()
+                media_type = "image/png" if ext == "png" else "image/webp" if ext == "webp" else "image/jpeg"
+                target.append({
+                    "type": "image",
+                    "source": {"type": "base64", "media_type": media_type, "data": img_data},
+                })
+            except Exception:
+                pass
+
+    total_images = len(liked_images) + len(disliked_images)
+    if total_images == 0 and len(guide_text) < 50:
+        return {"rules": [], "summary": "Keine Beispiele und kein Brand-Guide vorhanden", "analyzed_files": 0}
+
+    # 3. Claude Vision Analyse
+    content_blocks = []
+    content_blocks.append({
+        "type": "text",
+        "text": f"""Analysiere die folgenden Beispielbilder und den Brand-Guide.
+Extrahiere daraus konkrete, anwendbare Design-Regeln fuer Social-Media-Carousel-Slides.
+
+Brand-Guide:
+{guide_text if guide_text else '(nicht vorhanden)'}
+
+{'Die folgenden Bilder GEFALLEN dem User (liked):' if liked_images else ''}"""
+    })
+    for img in liked_images[:8]:
+        content_blocks.append(img)
+
+    if disliked_images:
+        content_blocks.append({
+            "type": "text",
+            "text": "Die folgenden Bilder GEFALLEN NICHT (disliked — das soll VERMIEDEN werden):"
+        })
+        for img in disliked_images[:5]:
+            content_blocks.append(img)
+
+    content_blocks.append({
+        "type": "text",
+        "text": """Erstelle eine Liste von 5-15 konkreten Design-Regeln.
+
+Antworte NUR mit JSON:
+{
+  "summary": "Kurzbeschreibung des gewuenschten Stils in 1-2 Saetzen",
+  "rules": [
+    "Regel 1: Konkret und anwendbar",
+    "Regel 2: ...",
+    ...
+  ]
+}"""
+    })
+
+    try:
+        message = client.messages.create(
+            model="claude-sonnet-4-20250514",
+            max_tokens=2000,
+            messages=[{"role": "user", "content": content_blocks}],
+        )
+        response_text = message.content[0].text.strip()
+
+        # JSON parsen
+        import json, re
+        json_match = re.search(r'\{[\s\S]*"rules"[\s\S]*\}', response_text)
+        if json_match:
+            result = json.loads(json_match.group())
+        else:
+            result = json.loads(response_text)
+
+        rules = result.get("rules", [])
+        summary = result.get("summary", "")
+
+        # 4. In learned_rules.yaml speichern
+        rules_path = os.path.join(brand_dir, "learned_rules.yaml")
+        rules_data = {
+            "analyzed_at": __import__("datetime").datetime.now().isoformat(),
+            "analyzed_files": total_images,
+            "brand_guide_used": bool(guide_text),
+            "summary": summary,
+            "rules": rules,
+        }
+        with open(rules_path, "w", encoding="utf-8") as f:
+            yaml.safe_dump(rules_data, f, default_flow_style=False, allow_unicode=True)
+
+        return {"rules": rules, "summary": summary, "analyzed_files": total_images}
+
+    except Exception as e:
+        return {"rules": [], "summary": f"Analyse fehlgeschlagen: {e}", "analyzed_files": total_images}
+
+
 def generate_single_image_content(topic: str, platform: str,
                                    brand_config=None,
                                    research_context: str = None) -> dict:
