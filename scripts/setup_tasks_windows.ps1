@@ -133,7 +133,7 @@ Register-ScheduledTask `
 
 Write-Host "     -> Sonntag 06:00"
 
-# ── 4. Instagram Queue (taeglich) ────────────────────────────
+# ── 4. Instagram Queue (alle 30 Min — damit geplante Posts puenktlich gepostet werden) ──
 
 $TaskName = "$Prefix-Instagram"
 Write-Host "  [+] $TaskName" -ForegroundColor Green
@@ -144,10 +144,11 @@ $Action = New-ScheduledTaskAction `
     -Argument "-m social.instagram_scheduler process" `
     -WorkingDirectory $ProjectDir
 
-$Trigger = New-ScheduledTaskTrigger -Daily -At "10:00"
+# Alle 30 Minuten von 6:00 bis 23:00
+$Trigger = New-ScheduledTaskTrigger -Once -At "06:00" -RepetitionInterval (New-TimeSpan -Minutes 30) -RepetitionDuration (New-TimeSpan -Hours 17)
 
 $Settings = New-ScheduledTaskSettingsSet `
-    -ExecutionTimeLimit (New-TimeSpan -Minutes 30) `
+    -ExecutionTimeLimit (New-TimeSpan -Minutes 10) `
     -AllowStartIfOnBatteries `
     -DontStopIfGoingOnBatteries
 
@@ -158,9 +159,9 @@ Register-ScheduledTask `
     -Settings $Settings `
     -Description "Geplante Instagram-Posts veroeffentlichen" | Out-Null
 
-Write-Host "     -> 10:00 taeglich"
+Write-Host "     -> alle 30 Min (06:00-23:00)"
 
-# ── 5. LinkedIn Queue (taeglich) ─────────────────────────────
+# ── 5. LinkedIn Queue (alle 30 Min) ─────────────────────────
 
 $TaskName = "$Prefix-LinkedIn"
 Write-Host "  [+] $TaskName" -ForegroundColor Green
@@ -171,10 +172,10 @@ $Action = New-ScheduledTaskAction `
     -Argument "-m social.linkedin_scheduler process" `
     -WorkingDirectory $ProjectDir
 
-$Trigger = New-ScheduledTaskTrigger -Daily -At "09:00"
+$Trigger = New-ScheduledTaskTrigger -Once -At "06:00" -RepetitionInterval (New-TimeSpan -Minutes 30) -RepetitionDuration (New-TimeSpan -Hours 17)
 
 $Settings = New-ScheduledTaskSettingsSet `
-    -ExecutionTimeLimit (New-TimeSpan -Minutes 30) `
+    -ExecutionTimeLimit (New-TimeSpan -Minutes 10) `
     -AllowStartIfOnBatteries `
     -DontStopIfGoingOnBatteries
 
@@ -199,8 +200,8 @@ Write-Host "  ────────────────────    �
 Write-Host "  Dashboard               Autostart (dauerhaft)"
 Write-Host "  Newsletter              08:00 + 18:00 taeglich"
 Write-Host "  Trend-Pipeline          Sonntag 06:00"
-Write-Host "  Instagram Queue         10:00 taeglich"
-Write-Host "  LinkedIn Queue          09:00 taeglich"
+Write-Host "  Instagram Queue         alle 30 Min (06:00-23:00)"
+Write-Host "  LinkedIn Queue          alle 30 Min (06:00-23:00)"
 Write-Host ""
 Write-Host "  Steuerung:" -ForegroundColor Yellow
 Write-Host "    Get-ScheduledTask -TaskName '$Prefix-*'"

@@ -159,15 +159,10 @@ create_daemon "trend-pipeline" "$PROJECT_DIR/social/trend_sm_pipeline.py" "weekl
         <integer>0</integer>
     </dict>"
 
-# 4. Instagram Queue (taeglich 10:00)
-create_daemon "instagram-queue" "$PROJECT_DIR/social/instagram_scheduler.py" "daily" "
-    <key>StartCalendarInterval</key>
-    <dict>
-        <key>Hour</key>
-        <integer>10</integer>
-        <key>Minute</key>
-        <integer>0</integer>
-    </dict>
+# 4. Instagram Queue (alle 30 Minuten — damit geplante Posts puenktlich gepostet werden)
+create_daemon "instagram-queue" "$PROJECT_DIR/social/instagram_scheduler.py" "interval" "
+    <key>StartInterval</key>
+    <integer>1800</integer>
 
     <key>ProgramArguments</key>
     <array>
@@ -177,15 +172,10 @@ create_daemon "instagram-queue" "$PROJECT_DIR/social/instagram_scheduler.py" "da
         <string>process</string>
     </array>"
 
-# 5. LinkedIn Queue (taeglich 09:00)
-create_daemon "linkedin-queue" "$PROJECT_DIR/social/linkedin_scheduler.py" "daily" "
-    <key>StartCalendarInterval</key>
-    <dict>
-        <key>Hour</key>
-        <integer>9</integer>
-        <key>Minute</key>
-        <integer>0</integer>
-    </dict>
+# 5. LinkedIn Queue (alle 30 Minuten)
+create_daemon "linkedin-queue" "$PROJECT_DIR/social/linkedin_scheduler.py" "interval" "
+    <key>StartInterval</key>
+    <integer>1800</integer>
 
     <key>ProgramArguments</key>
     <array>
@@ -197,7 +187,7 @@ create_daemon "linkedin-queue" "$PROJECT_DIR/social/linkedin_scheduler.py" "dail
 
 echo ""
 echo "╔══════════════════════════════════════════════════╗"
-echo "║   5 LaunchDaemons erstellt und gestartet         ║"
+echo "║   5 LaunchDaemons erstellt und gestartet          ║"
 echo "╚══════════════════════════════════════════════════╝"
 echo ""
 echo "  Steuerung:"
