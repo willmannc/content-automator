@@ -587,12 +587,12 @@ def partial_social_queue(platform):
     return render_template("partials/social_queue.html", platform=platform, queue=queue)
 
 
-@app.route("/partials/social-post/<campaign_id>/<post_name>")
+@app.route("/partials/social-post/<path:campaign_id>/<post_name>")
 def partial_social_post(campaign_id, post_name):
     post = social_campaign_reader.get_post_detail(campaign_id, post_name)
     if not post:
-        return "Post nicht gefunden", 404
-    return render_template("partials/social_post_detail.html", post=post)
+        return "<p class='text-red-500 p-4'>Post nicht gefunden.</p>", 404
+    return render_template("partials/social_post_detail.html", post=post, campaign_id=campaign_id)
 
 
 @app.route("/partials/trend-banner")
