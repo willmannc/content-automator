@@ -445,6 +445,69 @@
     </div>
   </details>
 
+  <!-- ═══════════ Config-Texte editieren ═══════════ -->
+  <div class="bg-white rounded-lg shadow mt-6">
+    <div class="px-4 py-3 border-b">
+      <h2 class="font-semibold text-gray-800">Config-Texte bearbeiten</h2>
+      <p class="text-xs text-gray-400 mt-0.5">Brand Guides, Design-Regeln, Claude-Kontext — direkt editierbar</p>
+    </div>
+    <div id="config-texts-container" class="p-4 space-y-4">
+      <p class="text-sm text-gray-400">Wird geladen...</p>
+    </div>
+  </div>
+
+  <script>
+  // Config-Texte laden
+  fetch('/api/config/texts')
+    .then(r => r.json())
+    .then(data => {
+      const container = document.getElementById('config-texts-container');
+      let html = '';
+      for (const [key, info] of Object.entries(data)) {
+        html += `
+          <details class="border rounded-lg">
+            <summary class="px-4 py-3 cursor-pointer hover:bg-gray-50 font-medium text-sm text-gray-700">
+              ${info.label}
+              <span class="text-xs text-gray-400 ml-2 font-mono">${info.path}</span>
+              <span id="save-ok-${key}" class="text-green-600 text-xs ml-2 hidden">gespeichert</span>
+            </summary>
+            <div class="px-4 pb-4">
+              <textarea id="text-${key}" rows="15"
+                class="w-full border rounded px-3 py-2 text-sm font-mono leading-relaxed resize-y"
+                spellcheck="false">${info.content.replace(/</g, '&lt;')}</textarea>
+              <div class="flex items-center justify-between mt-2">
+                <span class="text-xs text-gray-400">Markdown-Format</span>
+                <button onclick="saveConfigText('${key}')"
+                  class="px-4 py-1.5 bg-blue-600 text-white rounded text-sm hover:bg-blue-700">
+                  Speichern
+                </button>
+              </div>
+            </div>
+          </details>`;
+      }
+      container.innerHTML = html;
+    });
+
+  function saveConfigText(key) {
+    const content = document.getElementById('text-' + key).value;
+    fetch('/api/config/save-text', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({key, content}),
+    })
+    .then(r => r.json())
+    .then(j => {
+      const badge = document.getElementById('save-ok-' + key);
+      if (j.ok) {
+        badge.classList.remove('hidden');
+        setTimeout(() => badge.classList.add('hidden'), 3000);
+      } else {
+        alert(j.error || 'Fehler beim Speichern');
+      }
+    });
+  }
+  </script>
+
 {% endblock %}
 
 {% block head %}

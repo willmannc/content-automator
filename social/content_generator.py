@@ -953,27 +953,52 @@ def _build_single_slide(template_name: str, data: dict,
 
 
 def _load_learned_rules(brand_config) -> str:
-    """Lädt den Abschnitt '## Gelernte Regeln' aus der CLAUDE.md der Brand."""
+    """Lädt Design-Regeln aus CLAUDE.md + brand_guide.md + learned_rules.yaml."""
     import os
-    claude_md_path = os.path.join("brands", brand_config.brand_id, "CLAUDE.md")
-    if not os.path.exists(claude_md_path):
-        return ""
+    brand_dir = os.path.join("brands", brand_config.brand_id)
+    parts = []
 
-    with open(claude_md_path, "r", encoding="utf-8") as f:
-        lines = f.readlines()
+    # 1. CLAUDE.md — Abschnitt "## Gelernte Regeln"
+    claude_md_path = os.path.join(brand_dir, "CLAUDE.md")
+    if os.path.exists(claude_md_path):
+        with open(claude_md_path, "r", encoding="utf-8") as f:
+            lines = f.readlines()
+        in_section = False
+        for line in lines:
+            if line.strip().startswith("## Gelernte Regeln"):
+                in_section = True
+                continue
+            if in_section and line.strip().startswith("## "):
+                break
+            if in_section and line.strip():
+                parts.append(line.rstrip())
 
-    rules = []
-    in_section = False
-    for line in lines:
-        if line.strip().startswith("## Gelernte Regeln"):
-            in_section = True
-            continue
-        if in_section and line.strip().startswith("## "):
-            break
-        if in_section and line.strip():
-            rules.append(line.rstrip())
+    # 2. brand_guide.md — kompletter Inhalt (ohne HTML-Kommentare)
+    guide_path = os.path.join(brand_dir, "examples", "brand_guide.md")
+    if os.path.exists(guide_path):
+        with open(guide_path, "r", encoding="utf-8") as f:
+            guide_text = f.read()
+        # HTML-Kommentare entfernen
+        import re
+        guide_clean = re.sub(r"<!--.*?-->", "", guide_text, flags=re.DOTALL).strip()
+        # Nur wenn tatsaechlich Inhalt (nicht nur Platzhalter)
+        if len(guide_clean) > 100:
+            parts.append("\n--- Brand Guide ---")
+            parts.append(guide_clean)
 
-    return "\n".join(rules)
+    # 3. learned_rules.yaml — automatisch generierte Regeln
+    rules_path = os.path.join(brand_dir, "learned_rules.yaml")
+    if os.path.exists(rules_path):
+        import yaml
+        with open(rules_path, "r", encoding="utf-8") as f:
+            rules_data = yaml.safe_load(f) or {}
+        yaml_rules = rules_data.get("rules", [])
+        if yaml_rules:
+            parts.append("\n--- Automatisch gelernte Regeln ---")
+            for rule in yaml_rules:
+                parts.append(f"- {rule}")
+
+    return "\n".join(parts)
 
 
 def save_design_learning(feedback: str, brand_id: str):

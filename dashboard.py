@@ -322,6 +322,55 @@ def operations():
     )
 
 
+# ── Config-Text-Dateien editieren ─────────────────────────────
+
+_EDITABLE_FILES = {
+    "claude_md": ("CLAUDE.md", "Claude Code Kontext"),
+    "brand_guide_social": ("brands/default/examples/brand_guide.md", "Brand Guide — Instagram/TikTok"),
+    "brand_guide_linkedin": ("brands/default_linkedin/examples/brand_guide.md", "Brand Guide — LinkedIn"),
+    "claude_md_social": ("brands/default/CLAUDE.md", "Design-Regeln — Instagram/TikTok"),
+    "claude_md_linkedin": ("brands/default_linkedin/CLAUDE.md", "Design-Regeln — LinkedIn"),
+    "env_example": (".env.example", ".env.example (Vorlage)"),
+}
+
+
+@app.route("/api/config/texts")
+def api_config_texts():
+    """Laedt alle editierbaren Config-Texte."""
+    result = {}
+    for key, (path, label) in _EDITABLE_FILES.items():
+        full_path = BASE_DIR / path
+        content = ""
+        if full_path.exists():
+            try:
+                content = full_path.read_text(encoding="utf-8")
+            except Exception:
+                content = f"(Fehler beim Lesen von {path})"
+        result[key] = {"path": path, "label": label, "content": content}
+    return jsonify(result)
+
+
+@app.route("/api/config/save-text", methods=["POST"])
+def api_config_save_text():
+    """Speichert eine editierte Config-Textdatei."""
+    data = request.get_json(force=True)
+    file_key = data.get("key", "")
+    content = data.get("content", "")
+
+    if file_key not in _EDITABLE_FILES:
+        return jsonify({"ok": False, "error": f"Unbekannte Datei: {file_key}"}), 400
+
+    path, label = _EDITABLE_FILES[file_key]
+    full_path = BASE_DIR / path
+    full_path.parent.mkdir(parents=True, exist_ok=True)
+
+    try:
+        full_path.write_text(content, encoding="utf-8")
+        return jsonify({"ok": True, "message": f"{label} gespeichert"})
+    except Exception as e:
+        return jsonify({"ok": False, "error": str(e)}), 500
+
+
 @app.route("/api/archive-campaigns", methods=["POST"])
 def api_archive():
     """Archiviert abgeschlossene Kampagnen."""
