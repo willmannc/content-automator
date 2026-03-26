@@ -261,7 +261,9 @@ Wichtige Regeln:
 - Nur belegbare Fakten und Zahlen aus dem Recherche-Kontext verwenden
 - Lieber weniger Zahlen als unsichere – Qualitaet vor Quantitaet
 - Immer positiv und loesungsorientiert formulieren (Glas-halb-voll-Prinzip)
-- Den Nutzen, die Chancen und konkreten Mehrwert betonen – auch bei schwierigen Themen"""
+- Den Nutzen, die Chancen und konkreten Mehrwert betonen – auch bei schwierigen Themen
+- INHALTLICHE KONSISTENZ: Jeder Slide behandelt genau EINEN Aspekt des Themas. Vermische NICHT verschiedene Unterthemen auf einem Slide (z.B. nicht Beihilfe und Ruhegehalt auf einem Bild). Ein Slide = ein klarer Gedanke.
+- Die Slides muessen einen logischen roten Faden haben: Aufmerksamkeit → Problem → Loesung → Details → CTA"""
 
     # Gelernte Regeln einbinden
     learned = _load_learned_rules(brand_config)
