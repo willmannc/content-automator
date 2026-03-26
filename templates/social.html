@@ -181,14 +181,28 @@
     {% endfor %}
   </div>
 
+  <!-- Suchfeld -->
+  <div class="bg-white rounded-lg shadow-sm border p-3">
+    <div class="flex items-center space-x-2">
+      <svg class="w-5 h-5 text-gray-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+      </svg>
+      <input type="text" id="campaign-search" placeholder="Kampagnen und Posts durchsuchen (Thema, Hashtag, Text...)"
+             class="w-full border-0 focus:ring-0 text-sm text-gray-700 placeholder-gray-400"
+             oninput="filterCampaigns(this.value)">
+      <span id="search-count" class="text-xs text-gray-400 flex-shrink-0 hidden"></span>
+    </div>
+  </div>
+
   <!-- Campaigns -->
   {% if campaigns %}
   <div>
     <h2 class="text-lg font-semibold mb-3">Letzte Campaigns</h2>
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3" id="campaigns-grid">
       {% for c in campaigns %}
       <a href="/social/campaign/{{ c.folder }}"
-         class="bg-white rounded-lg shadow-sm border p-4 hover:shadow-md hover:border-gray-300 transition-all block">
+         class="campaign-card bg-white rounded-lg shadow-sm border p-4 hover:shadow-md hover:border-gray-300 transition-all block"
+         data-search="{{ (c.topic.title if c.topic is mapping else (c.topic or ''))|lower }} {{ (c.platform or '')|lower }} {{ (c.search_text or '')|lower }} {{ c.folder|lower }}">
         <div class="flex items-center justify-between mb-2">
           <span class="text-xs font-mono text-gray-400">{{ c.folder }}</span>
           {% if c.status %}
@@ -205,6 +219,18 @@
         </div>
         {% if c.topic %}
         <div class="text-sm font-medium text-gray-800">{{ c.topic.title if c.topic is mapping else c.topic }}</div>
+        {% endif %}
+        {% if c.description %}
+        <div class="mt-2 space-y-0.5">
+          {% for p in c.description[:6] %}
+          <div class="text-xs text-gray-500 truncate" title="{{ p.text }}">
+            <span class="text-gray-400 font-mono">{{ p.name[:12] }}</span> {{ p.text }}
+          </div>
+          {% endfor %}
+          {% if c.description|length > 6 %}
+          <div class="text-xs text-gray-400">+ {{ c.description|length - 6 }} weitere</div>
+          {% endif %}
+        </div>
         {% endif %}
         {% if c.platform %}
         <div class="text-xs text-gray-500 mt-1 capitalize">{{ c.platform }}</div>
@@ -234,28 +260,48 @@
           <h3 class="text-sm font-semibold text-{{ color }}-700 mb-2">{{ label }} ({{ archived[atype]|length }})</h3>
           <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
             {% for c in archived[atype] %}
-            <a href="/social/campaign/{{ c.folder }}"
-               class="bg-gray-50 rounded-lg border border-gray-200 p-4 hover:shadow-md hover:border-gray-300 transition-all block opacity-80 hover:opacity-100">
-              <div class="flex items-center justify-between mb-2">
-                <span class="text-xs font-mono text-gray-400">{{ c.folder.split('/')[-1] }}</span>
-                <span class="text-xs px-2 py-0.5 rounded-full bg-{{ color }}-100 text-{{ color }}-700">{{ label }}</span>
+            <div class="campaign-card bg-gray-50 rounded-lg border border-gray-200 p-4 hover:shadow-md hover:border-gray-300 transition-all opacity-80 hover:opacity-100"
+                 data-search="{{ (c.topic.title if c.topic is mapping else (c.topic or ''))|lower }} {{ (c.platform or '')|lower }} {{ (c.search_text or '')|lower }} {{ c.folder|lower }}">
+              <a href="/social/campaign/{{ c.folder }}" class="block">
+                <div class="flex items-center justify-between mb-2">
+                  <span class="text-xs font-mono text-gray-400">{{ c.folder.split('/')[-1] }}</span>
+                  <span class="text-xs px-2 py-0.5 rounded-full bg-{{ color }}-100 text-{{ color }}-700">{{ label }}</span>
+                </div>
+                {% if c.topic %}
+                <div class="text-sm font-medium text-gray-700">{{ c.topic.title if c.topic is mapping else c.topic }}</div>
+                {% endif %}
+                {% if c.description %}
+                <div class="mt-1 space-y-0.5">
+                  {% for p in c.description[:4] %}
+                  <div class="text-xs text-gray-500 truncate" title="{{ p.text }}">
+                    <span class="text-gray-400 font-mono">{{ p.name[:12] }}</span> {{ p.text }}
+                  </div>
+                  {% endfor %}
+                  {% if c.description|length > 4 %}
+                  <div class="text-xs text-gray-400">+ {{ c.description|length - 4 }} weitere</div>
+                  {% endif %}
+                </div>
+                {% endif %}
+                {% if c.platform %}
+                <div class="text-xs text-gray-500 mt-1 capitalize">{{ c.platform }}</div>
+                {% endif %}
+                {% if c.post_stats %}
+                <div class="mt-2 flex flex-wrap gap-1">
+                  {% if c.post_stats.get('scheduled') %}<span class="text-xs px-1.5 py-0.5 rounded bg-blue-50 text-blue-600">{{ c.post_stats.scheduled }} geplant</span>{% endif %}
+                  {% if c.post_stats.get('approved') %}<span class="text-xs px-1.5 py-0.5 rounded bg-teal-50 text-teal-600">{{ c.post_stats.approved }} freigegeben</span>{% endif %}
+                  {% if c.post_stats.get('rejected') %}<span class="text-xs px-1.5 py-0.5 rounded bg-red-50 text-red-600">{{ c.post_stats.rejected }} abgelehnt</span>{% endif %}
+                  {% if c.post_stats.get('generated') %}<span class="text-xs px-1.5 py-0.5 rounded bg-gray-100 text-gray-500">{{ c.post_stats.generated }} generiert</span>{% endif %}
+                </div>
+                {% endif %}
+              </a>
+              <div class="mt-2 flex items-center justify-between">
+                <a href="/social/campaign/{{ c.folder }}" class="text-xs text-blue-600 font-medium">Details &rarr;</a>
+                <button onclick="event.preventDefault(); restoreCampaign('{{ c.folder }}')"
+                        class="text-xs px-2 py-1 bg-green-50 text-green-700 rounded hover:bg-green-100 font-medium">
+                  Wiederherstellen
+                </button>
               </div>
-              {% if c.topic %}
-              <div class="text-sm font-medium text-gray-700">{{ c.topic.title if c.topic is mapping else c.topic }}</div>
-              {% endif %}
-              {% if c.platform %}
-              <div class="text-xs text-gray-500 mt-1 capitalize">{{ c.platform }}</div>
-              {% endif %}
-              {% if c.post_stats %}
-              <div class="mt-2 flex flex-wrap gap-1">
-                {% if c.post_stats.get('scheduled') %}<span class="text-xs px-1.5 py-0.5 rounded bg-blue-50 text-blue-600">{{ c.post_stats.scheduled }} geplant</span>{% endif %}
-                {% if c.post_stats.get('approved') %}<span class="text-xs px-1.5 py-0.5 rounded bg-teal-50 text-teal-600">{{ c.post_stats.approved }} freigegeben</span>{% endif %}
-                {% if c.post_stats.get('rejected') %}<span class="text-xs px-1.5 py-0.5 rounded bg-red-50 text-red-600">{{ c.post_stats.rejected }} abgelehnt</span>{% endif %}
-                {% if c.post_stats.get('generated') %}<span class="text-xs px-1.5 py-0.5 rounded bg-gray-100 text-gray-500">{{ c.post_stats.generated }} generiert</span>{% endif %}
-              </div>
-              {% endif %}
-              <div class="mt-2 text-xs text-blue-600 font-medium">Details &rarr;</div>
-            </a>
+            </div>
             {% endfor %}
           </div>
         </div>
@@ -354,9 +400,8 @@
             <label class="block text-sm font-medium text-gray-700 mb-1">Brand</label>
             <select id="nc-brand"
                     class="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-300">
-              {% for b in brands %}
-              <option value="{{ b.id }}">{{ b.name }}</option>
-              {% endfor %}
+              <option value="cw_social">cw_social (Instagram)</option>
+              <option value="cw_linkedin">cw_linkedin (LinkedIn)</option>
             </select>
           </div>
         </div>
@@ -485,6 +530,57 @@ document.addEventListener('click', e => {
   }
 });
 
+// ── Kampagnen-Suche ──
+function filterCampaigns(query) {
+  const q = query.toLowerCase().trim();
+  const cards = document.querySelectorAll('.campaign-card');
+  let visible = 0;
+  cards.forEach(card => {
+    const text = card.dataset.search || '';
+    const match = !q || q.split(/\s+/).every(word => text.includes(word));
+    card.style.display = match ? '' : 'none';
+    if (match) visible++;
+  });
+  const counter = document.getElementById('search-count');
+  if (q) {
+    counter.textContent = `${visible} Treffer`;
+    counter.classList.remove('hidden');
+  } else {
+    counter.classList.add('hidden');
+  }
+}
+
+// ── Archivierung / Restore ──
+async function archiveCampaign(folder) {
+  if (!confirm('Kampagne ins Archiv verschieben?')) return;
+  const r = await fetch('/api/social/archive-campaign', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({folder: folder}),
+  });
+  const j = await r.json();
+  if (j.ok) {
+    window.location.href = '/social';
+  } else {
+    alert(j.error || 'Fehler beim Archivieren');
+  }
+}
+
+async function restoreCampaign(folder) {
+  if (!confirm('Kampagne aus dem Archiv wiederherstellen?')) return;
+  const r = await fetch('/api/social/restore-campaign', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({folder: folder}),
+  });
+  const j = await r.json();
+  if (j.ok) {
+    location.reload();
+  } else {
+    alert(j.error || 'Fehler beim Wiederherstellen');
+  }
+}
+
 // ── Script Runner ──
 let currentJobId = null;
 let eventSource = null;
@@ -569,15 +665,10 @@ function updateCampaignType(type) {
 function updateBrandOptions() {
   const platform = document.getElementById('nc-platform').value;
   const brand = document.getElementById('nc-brand');
-  const opts = brand.options;
-  // Waehle den ersten Brand der zur Plattform passt (linkedin im Namen)
-  for (let i = 0; i < opts.length; i++) {
-    if (platform === 'linkedin' && opts[i].text.toLowerCase().includes('linkedin')) {
-      brand.selectedIndex = i; return;
-    }
-    if (platform !== 'linkedin' && !opts[i].text.toLowerCase().includes('linkedin')) {
-      brand.selectedIndex = i; return;
-    }
+  if (platform === 'linkedin') {
+    brand.value = 'cw_linkedin';
+  } else {
+    brand.value = 'cw_social';
   }
 }
 

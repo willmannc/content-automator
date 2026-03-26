@@ -61,6 +61,19 @@
           LinkedIn posten
         </button>
         {% endif %}
+        {% if '_archiv/' not in campaign.folder %}
+        <button onclick="archiveCampaign('{{ campaign.folder }}')"
+                class="px-3 py-1.5 text-sm bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 font-medium"
+                title="Kampagne ins Archiv verschieben">
+          Archivieren
+        </button>
+        {% else %}
+        <button onclick="restoreCampaign('{{ campaign.folder }}')"
+                class="px-3 py-1.5 text-sm bg-green-100 text-green-700 rounded-lg hover:bg-green-200 font-medium"
+                title="Kampagne aus dem Archiv zurueckholen">
+          Wiederherstellen
+        </button>
+        {% endif %}
       </div>
     </div>
   </div>
@@ -295,6 +308,19 @@
 const CAMPAIGN_ID = '{{ campaign.folder }}';
 let currentJobId = null;
 let eventSource = null;
+
+async function archiveCampaign(folder) {
+  if (!confirm('Kampagne ins Archiv verschieben?')) return;
+  const r = await fetch('/api/social/archive-campaign', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({folder})});
+  const j = await r.json();
+  if (j.ok) window.location.href = '/social'; else alert(j.error || 'Fehler');
+}
+async function restoreCampaign(folder) {
+  if (!confirm('Kampagne wiederherstellen?')) return;
+  const r = await fetch('/api/social/restore-campaign', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({folder})});
+  const j = await r.json();
+  if (j.ok) window.location.href = '/social'; else alert(j.error || 'Fehler');
+}
 
 function openPost(campaignId, postName) {
   document.getElementById('modal-title').textContent = postName;

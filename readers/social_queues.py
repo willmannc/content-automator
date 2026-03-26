@@ -1,7 +1,10 @@
 import yaml
+from pathlib import Path
 from datetime import datetime
+import os
 
-from pathlib import Path; import os; SOCIAL_PATH = Path(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); SOCIAL_CAMPAIGNS = SOCIAL_PATH / "campaigns"
+SOCIAL_PATH = Path(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+SOCIAL_CAMPAIGNS = SOCIAL_PATH / "campaigns"
 
 QUEUES = {
     "instagram": ("Instagram", "instagram_queue.yaml"),
@@ -214,11 +217,14 @@ def _update_post_info_schedule(post_dir: str, scheduled_at: str | None):
 
 
 def get_campaigns():
-    """Laedt Campaign-Metadaten aus campaigns/*/campaign.yaml."""
+    """Laedt Campaign-Metadaten aus campaigns/*/campaign.yaml.
+    Ergaenzt Beschreibung und Suchtext aus Post-Captions."""
     if not SOCIAL_CAMPAIGNS.exists():
         return []
     campaigns = []
     for folder in sorted(SOCIAL_CAMPAIGNS.iterdir(), reverse=True):
+        if folder.name.startswith("_"):
+            continue
         meta_file = folder / "campaign.yaml"
         if not meta_file.exists():
             continue
@@ -227,10 +233,65 @@ def get_campaigns():
                 meta = yaml.safe_load(f)
             if isinstance(meta, dict):
                 meta["folder"] = folder.name
+                desc, search = _get_campaign_description(folder)
+                meta["description"] = desc
+                meta["search_text"] = search
                 campaigns.append(meta)
         except Exception:
             continue
-    return campaigns[:20]  # Letzte 20
+    return campaigns[:20]
+
+
+def _get_campaign_description(campaign_folder):
+    """Extrahiert Kurzbeschreibungen aller Posts und Suchtext."""
+    posts_dir = campaign_folder / "posts"
+    if not posts_dir.is_dir():
+        return [], ""
+
+    post_summaries = []
+    all_texts = []
+    for post_dir in sorted(posts_dir.iterdir()):
+        if not post_dir.is_dir():
+            continue
+
+        # Caption als Hauptquelle
+        caption = ""
+        cap_file = post_dir / "caption.txt"
+        if cap_file.exists():
+            try:
+                caption = cap_file.read_text(encoding="utf-8", errors="replace")
+                all_texts.append(caption)
+            except Exception:
+                pass
+
+        # texte.txt als Fallback und fuer Suchindex
+        text_file = post_dir / "texte.txt"
+        if text_file.exists():
+            try:
+                text = text_file.read_text(encoding="utf-8", errors="replace")
+                all_texts.append(text)
+                if not caption:
+                    caption = text
+            except Exception:
+                pass
+
+        if caption:
+            # Erste nicht-leere Zeile als Kurzbeschreibung
+            first_line = ""
+            for line in caption.split("\n"):
+                line = line.strip()
+                if line and not line.startswith("#"):
+                    first_line = line[:100]
+                    break
+            if first_line:
+                post_name = post_dir.name.replace("post_", "").replace("_", " ").strip()
+                post_summaries.append({
+                    "name": post_name,
+                    "text": first_line,
+                })
+
+    search_text = " ".join(all_texts)[:3000].lower()
+    return post_summaries, search_text
 
 
 def get_archived_campaigns(archive_type=None):
@@ -263,45 +324,14 @@ def get_archived_campaigns(archive_type=None):
                 if isinstance(meta, dict):
                     meta["folder"] = f"_archiv/{atype}/{folder.name}"
                     meta["post_stats"] = _count_post_statuses(folder)
+                    desc, search = _get_campaign_description(folder)
+                    meta["description"] = desc
+                    meta["search_text"] = search
                     campaigns.append(meta)
             except Exception:
                 continue
         result[atype] = campaigns
     return result
-
-
-def archive_completed():
-    """Verschiebt abgeschlossene Kampagnen ins Archiv.
-
-    Eine Kampagne gilt als abgeschlossen wenn kein Post mehr
-    'generated', 'text_generated', 'text_approved', 'scheduled' hat —
-    also nur noch 'published', 'posted', 'rejected' oder 'failed'.
-    """
-    import shutil
-    campaigns_dir = SOCIAL_CAMPAIGNS
-    archive_dir = campaigns_dir / "_archiv"
-    archive_dir.mkdir(exist_ok=True)
-
-    active_statuses = {"generated", "text_generated", "text_approved", "scheduled", "approved"}
-    archived_count = 0
-
-    for d in sorted(campaigns_dir.iterdir()):
-        if not d.is_dir() or d.name.startswith("_"):
-            continue
-
-        statuses = _count_post_statuses(d)
-        if not statuses:
-            continue  # Leere Kampagne ignorieren
-
-        has_active = any(st in active_statuses for st in statuses)
-        if not has_active:
-            dest = archive_dir / d.name
-            if dest.exists():
-                shutil.rmtree(dest)
-            shutil.move(str(d), str(dest))
-            archived_count += 1
-
-    return archived_count
 
 
 def _count_post_statuses(campaign_folder):

@@ -329,6 +329,45 @@ def api_archive():
     return jsonify({"ok": True, "count": count})
 
 
+@app.route("/api/social/archive-campaign", methods=["POST"])
+def api_archive_campaign():
+    """Verschiebt eine einzelne Kampagne ins Archiv."""
+    import shutil
+    data = request.get_json(force=True)
+    folder = data.get("folder", "")
+    if not folder or "/" in folder:
+        return jsonify({"ok": False, "error": "Ungueltiger Ordner"}), 400
+    src = BASE_DIR / "campaigns" / folder
+    if not src.is_dir():
+        return jsonify({"ok": False, "error": "Kampagne nicht gefunden"}), 404
+    archive_dir = BASE_DIR / "campaigns" / "_archiv" / "posted"
+    archive_dir.mkdir(parents=True, exist_ok=True)
+    dest = archive_dir / folder
+    if dest.exists():
+        shutil.rmtree(dest)
+    shutil.move(str(src), str(dest))
+    return jsonify({"ok": True, "message": f"Kampagne '{folder}' archiviert"})
+
+
+@app.route("/api/social/restore-campaign", methods=["POST"])
+def api_restore_campaign():
+    """Holt eine Kampagne aus dem Archiv zurueck."""
+    import shutil
+    data = request.get_json(force=True)
+    folder = data.get("folder", "")
+    if not folder:
+        return jsonify({"ok": False, "error": "Ordner fehlt"}), 400
+    src = BASE_DIR / "campaigns" / folder
+    if not src.is_dir():
+        return jsonify({"ok": False, "error": "Kampagne nicht im Archiv"}), 404
+    campaign_name = src.name
+    dest = BASE_DIR / "campaigns" / campaign_name
+    if dest.exists():
+        return jsonify({"ok": False, "error": f"Kampagne '{campaign_name}' existiert bereits"}), 409
+    shutil.move(str(src), str(dest))
+    return jsonify({"ok": True, "message": f"Kampagne '{campaign_name}' wiederhergestellt"})
+
+
 @app.route("/api/newsletter/add-source", methods=["POST"])
 def add_newsletter_source():
     """Fuegt eine neue Newsletter-Quelle hinzu."""
