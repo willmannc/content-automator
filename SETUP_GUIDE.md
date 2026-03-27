@@ -18,7 +18,7 @@ Falls nicht: Richte zuerst das [ai-dev-environment](https://github.com/willmannc
 
 ```bash
 cd ~/git
-git clone https://github.com/willmannc/content-automator.git
+git clone https://github.com/DEIN-GITHUB-USER/content-automator.git
 cd content-automator
 ```
 
