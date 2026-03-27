@@ -948,6 +948,23 @@ def api_cancel_script(job_id):
 
 
 
+def _find_free_port(start=8080, max_tries=20):
+    """Findet einen freien Port ab start."""
+    import socket
+    for port in range(start, start + max_tries):
+        try:
+            with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+                s.bind(("0.0.0.0", port))
+                return port
+        except OSError:
+            continue
+    return start + max_tries
+
+
 if __name__ == "__main__":
-    print(f"\n  Config-Dashboard: http://localhost:8080\n")
-    app.run(host="0.0.0.0", port=8080, debug=True)
+    preferred_port = int(os.getenv("DASHBOARD_PORT", "8080"))
+    port = _find_free_port(preferred_port)
+    if port != preferred_port:
+        print(f"\n  Port {preferred_port} ist belegt — verwende Port {port}")
+    print(f"\n  Config-Dashboard: http://localhost:{port}\n")
+    app.run(host="0.0.0.0", port=port, debug=True)
