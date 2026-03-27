@@ -9,12 +9,19 @@ Falls nicht: Richte zuerst das [ai-dev-environment](https://github.com/willmannc
 
 ---
 
-## Schritt 1: Repository klonen
+## Schritt 1: Eigene Kopie des Repos erstellen
 
-1. Gehe auf die **GitHub-Seite** des Content Automators
-2. Klicke den gruenen Button **"Use this template"** → **"Create a new repository"**
-3. Gib deinem Repo einen Namen (z.B. `content-automator`) und klicke **"Create repository"**
-4. Oeffne ein Terminal (oder VS Code Terminal mit `Ctrl+Backtick`) und tippe:
+1. Oeffne diesen Link: **[github.com/willmannc/content-automator](https://github.com/willmannc/content-automator)**
+2. Oben rechts siehst du einen gruenen Button **"Use this template"** — klicke darauf
+3. Waehle **"Create a new repository"**
+4. Auf der naechsten Seite:
+   - **Repository name**: Gib einen Namen ein, z.B. `content-automator`
+   - **Description**: Optional, z.B. "Mein Content Automator"
+   - Waehle **Private** (damit nur du das Repo siehst)
+   - Klicke den gruenen Button **"Create repository"**
+5. Du landest jetzt auf **deinem eigenen Repo**. Die URL sieht so aus: `https://github.com/DEIN-NAME/content-automator`
+6. Klicke auf den gruenen Button **"<> Code"** und kopiere die HTTPS-URL
+7. Oeffne ein Terminal (oder VS Code Terminal mit `Ctrl+Backtick`) und tippe:
 
 ```bash
 cd ~/git
@@ -22,9 +29,9 @@ git clone https://github.com/DEIN-GITHUB-USER/content-automator.git
 cd content-automator
 ```
 
-> Windows: `cd %USERPROFILE%\git` statt `cd ~/git`
+> **Windows:** `cd %USERPROFILE%\git` statt `cd ~/git`
 >
-> Falls `~/git` nicht existiert: `mkdir -p ~/git` (Mac) oder `mkdir %USERPROFILE%\git` (Win) vorher ausfuehren.
+> Falls der Ordner `~/git` nicht existiert: `mkdir -p ~/git` (Mac) oder `mkdir %USERPROFILE%\git` (Win) vorher ausfuehren.
 
 ---
 
