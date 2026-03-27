@@ -1,8 +1,8 @@
-# Brand-Konfiguration: Social Media (Instagram/TikTok)
+# Brand-Konfiguration: Instagram / TikTok
 # Passe diese Werte an dein Unternehmen an.
 
 brand_id: default
-display_name: "Social Media"
+display_name: "Instagram"
 platforms:
   - instagram
   - tiktok

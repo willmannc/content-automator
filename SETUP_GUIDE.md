@@ -68,12 +68,12 @@ Oeffne **http://localhost:8080** und klicke auf den Tab **"Konfiguration"**.
 
 ### Farben + Logo einrichten
 
-1. Unter **"Social-Brand — Instagram/TikTok"**:
+1. Unter **"Instagram-Brand"**:
    - 2 Hauptfarben waehlen (Colorpicker)
    - **"Farbkonzept generieren"** klicken → erzeugt 6 Farbschemen
    - Logo hochladen (PNG, mind. 200x200px)
 
-2. Unter **"Social-Brand — LinkedIn"**: gleicher Ablauf, professionellere Farben
+2. Unter **"LinkedIn-Brand"**: gleicher Ablauf, professionellere Farben
 
 ### Optional: Brand-Stil lernen
 

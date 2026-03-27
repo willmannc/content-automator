@@ -105,7 +105,7 @@ def _check_status():
     # WordPress
     status["wordpress"] = all(env.get(k) for k in ["WORDPRESS_URL", "WORDPRESS_USER", "WORDPRESS_APP_PASSWORD"])
 
-    # Social Media
+    # Instagram
     status["instagram"] = bool(env.get("INSTAGRAM_BUSINESS_ACCOUNT_ID"))
     status["linkedin"] = bool(env.get("LINKEDIN_ACCESS_TOKEN"))
 
@@ -227,7 +227,7 @@ def save_social_brand():
         brand["slide_backgrounds"] = data["slide_backgrounds"]
 
     _write_yaml(SOCIAL_BRAND_YAML, brand)
-    return jsonify({"ok": True, "message": "Social-Brand gespeichert"})
+    return jsonify({"ok": True, "message": "Instagram-Brand gespeichert"})
 
 
 @app.route("/save/linkedin-brand", methods=["POST"])
@@ -327,9 +327,9 @@ def operations():
 
 _EDITABLE_FILES = {
     "claude_md": ("CLAUDE.md", "Claude Code Kontext"),
-    "brand_guide_social": ("brands/default/examples/brand_guide.md", "Brand Guide — Instagram/TikTok"),
+    "brand_guide_social": ("brands/default/examples/brand_guide.md", "Brand Guide — Instagram"),
     "brand_guide_linkedin": ("brands/default_linkedin/examples/brand_guide.md", "Brand Guide — LinkedIn"),
-    "claude_md_social": ("brands/default/CLAUDE.md", "Design-Regeln — Instagram/TikTok"),
+    "claude_md_social": ("brands/default/CLAUDE.md", "Design-Regeln — Instagram"),
     "claude_md_linkedin": ("brands/default_linkedin/CLAUDE.md", "Design-Regeln — LinkedIn"),
     "env_example": (".env.example", ".env.example (Vorlage)"),
 }

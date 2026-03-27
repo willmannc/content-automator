@@ -1,6 +1,6 @@
-# Brand Guide — Instagram / TikTok
+# Brand Guide — Instagram
 
-Beschreibe hier den visuellen Stil deiner Social-Media-Posts.
+Beschreibe hier den visuellen Stil deiner Instagram-Posts.
 Claude analysiert diesen Guide und die Beispielbilder beim naechsten Kampagnen-Lauf
 und extrahiert daraus Design-Regeln fuer die automatische Content-Erstellung.
 

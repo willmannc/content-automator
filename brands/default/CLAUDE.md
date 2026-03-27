@@ -1,4 +1,4 @@
-# Social Media - Design-Regeln (Instagram / TikTok)
+# Instagram - Design-Regeln
 
 ## Farben
 - Dunkelblau: aus brand.yaml > colors > primary

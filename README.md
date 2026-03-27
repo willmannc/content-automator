@@ -46,10 +46,10 @@ content-automator/
 │   ├── brand.yaml              # Website-Brand (Name, Stadt, SEO, Farben)
 │   └── newsletter_sources.yaml # Newsletter-Quellen
 ├── brands/
-│   ├── default/                # Social-Brand: Instagram/TikTok
+│   ├── default/                # Instagram-Brand
 │   │   ├── brand.yaml          # Farben, Fonts, Tonalitaet
 │   │   └── templates/layouts/  # Slide-Templates (HTML/CSS)
-│   └── default_linkedin/       # Social-Brand: LinkedIn
+│   └── default_linkedin/       # LinkedIn-Brand
 ├── lib/                        # WordPress-Content-Erstellung
 │   ├── wp_client.py            # WordPress REST API
 │   ├── content_writer.py       # Gemini Textgenerierung
