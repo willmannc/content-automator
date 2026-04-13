@@ -64,6 +64,42 @@ def _init_website_clients():
 
 import config as _cfg
 
+
+def _generate_with_continuation(client, model: str, max_tokens: int, prompt: str, max_rounds: int = 3) -> str:
+    """Ruft Claude auf und setzt fort, falls die Antwort wegen max_tokens abgeschnitten wurde.
+
+    Verhindert abgeschnittene Artikel: wenn stop_reason == "max_tokens", laeuft
+    die Generierung in einem weiteren Turn weiter, bis das Modell natuerlich endet.
+    """
+    messages = [{"role": "user", "content": prompt}]
+    full_text = ""
+
+    for _ in range(max_rounds):
+        message = client.messages.create(
+            model=model,
+            max_tokens=max_tokens,
+            messages=messages,
+        )
+        chunk = message.content[0].text if message.content else ""
+        full_text += chunk
+
+        if message.stop_reason != "max_tokens":
+            break
+
+        # Fortsetzung anfordern – bisherigen Output als assistant turn uebergeben
+        messages.append({"role": "assistant", "content": chunk})
+        messages.append({
+            "role": "user",
+            "content": (
+                "Bitte setze den Artikel GENAU dort fort, wo Du aufgehoert hast. "
+                "Wiederhole nichts. Gib ausschliesslich den fehlenden HTML-Rest aus, "
+                "bis der Artikel inklusive Call-to-Action vollstaendig ist."
+            ),
+        })
+
+    return full_text
+
+
 ARTICLE_PROMPT = """Du bist ein erfahrener Versicherungsjournalist und schreibst fuer
 die Website eines deutschen $COMPANY_TITLE ($OWNER_NAME, $CITY).
 
@@ -78,7 +114,8 @@ Warum relevant: {warum_relevant}
 {research_context}
 
 ## Anforderungen
-- Laenge: 1500-2500 Woerter
+- Laenge: MINDESTENS 1500 Woerter, idealerweise 1800-2500 Woerter. Unter 1500 Woertern ist NICHT akzeptabel.
+- Der Artikel MUSS inhaltlich vollstaendig sein: Einleitung, Hauptteil mit mehreren H2-Abschnitten, Abschluss/CTA. Niemals mittendrin abbrechen.
 - Sprache: Deutsch, verstaendlich, persoenlich ("Du"-Anrede)
 - Fremdwoerter immer kurz erklaeren
 - Kurze Absaetze (3-4 Saetze)
@@ -148,13 +185,12 @@ def _generate_article_text(idea: dict, research_data: dict) -> str:
     )
 
     client = anthropic.Anthropic(api_key=config.ANTHROPIC_API_KEY)
-    message = client.messages.create(
+    text = _generate_with_continuation(
+        client,
         model="claude-sonnet-4-20250514",
-        max_tokens=8192,
-        messages=[{"role": "user", "content": prompt}],
-    )
-
-    text = message.content[0].text.strip()
+        max_tokens=16000,
+        prompt=prompt,
+    ).strip()
 
     # Code-Fences entfernen falls vorhanden
     if text.startswith("```"):
@@ -559,15 +595,25 @@ REVISION_PROMPT = """Du bist ein erfahrener Versicherungsjournalist. Du hast fol
 ## Thema
 {thema}
 
-## Aenderungsanweisungen
+## Aenderungsanweisungen des Redakteurs (HOECHSTE PRIORITAET)
 {instructions}
 
 ## Aufgabe
-Ueberarbeite den Artikel gemaess den Anweisungen. Behalte den allgemeinen Stil bei:
-- Sprache: Deutsch, verstaendlich, persoenlich ("Du"-Anrede)
-- Kurze Absaetze (3-4 Saetze)
-- Verwende "freier Versicherungsmakler" (statt "unabhaengig")
-- Immer positiv und loesungsorientiert formulieren – Nutzen und Chancen betonen, auch bei schwierigen Themen
+Ueberarbeite den Artikel so, dass JEDER EINZELNE Punkt der Aenderungsanweisungen
+umgesetzt wird. Die Anweisungen sind bindend – gehe sie gedanklich durch und
+stelle sicher, dass der ueberarbeitete Artikel jeden Punkt konkret adressiert.
+
+WICHTIGE REGELN:
+- Der ueberarbeitete Artikel MUSS mindestens so lang sein wie das Original, in der
+  Regel 1500-2500 Woerter. Keinesfalls kuerzen, es sei denn die Anweisungen
+  verlangen das ausdruecklich.
+- Der Artikel muss inhaltlich VOLLSTAENDIG sein: Einleitung, mehrere H2-Abschnitte,
+  Abschluss mit Call-to-Action. Niemals mittendrin abbrechen.
+- Nur die in den Anweisungen geforderten inhaltlichen Aenderungen vornehmen –
+  nicht heimlich andere Passagen kuerzen oder umschreiben.
+- Stil beibehalten: Deutsch, "Du"-Anrede, kurze Absaetze (3-4 Saetze),
+  "freier Versicherungsmakler" (statt "unabhaengig"),
+  positiv und loesungsorientiert formulieren.
 
 ## Format
 Antworte NUR mit dem kompletten ueberarbeiteten Artikel im HTML-Format.
@@ -629,12 +675,12 @@ def revise_trend_article(trend_date: str, idea_id: str, instructions: str) -> di
 
     try:
         client = anthropic.Anthropic(api_key=config.ANTHROPIC_API_KEY)
-        message = client.messages.create(
+        revised_html = _generate_with_continuation(
+            client,
             model="claude-sonnet-4-20250514",
-            max_tokens=8192,
-            messages=[{"role": "user", "content": prompt}],
-        )
-        revised_html = message.content[0].text.strip()
+            max_tokens=16000,
+            prompt=prompt,
+        ).strip()
 
         # Code-Fences entfernen falls vorhanden
         if revised_html.startswith("```"):
