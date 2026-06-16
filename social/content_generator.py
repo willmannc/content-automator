@@ -80,7 +80,7 @@ def generate_manychat_keyword(topic: str) -> str:
         Kurzes Schlagwort in Großbuchstaben (z.B. "ABSICHERN", "RENTE")
     """
     response = client.messages.create(
-        model="claude-sonnet-4-20250514",
+        model="claude-sonnet-4-6",
         max_tokens=50,
         messages=[{
             "role": "user",
@@ -135,7 +135,7 @@ HASHTAGS: [#hashtag1 #hashtag2 #hashtag3 ...]
 """
 
     message = client.messages.create(
-        model="claude-sonnet-4-20250514",
+        model="claude-sonnet-4-6",
         max_tokens=1024,
         messages=[{"role": "user", "content": prompt}],
     )
@@ -309,7 +309,7 @@ Die folgenden Recherche-Ergebnisse sind die VERBINDLICHE Faktengrundlage fuer di
 {excerpt}"""
 
     message = client.messages.create(
-        model=content_cfg.get("model", "claude-sonnet-4-20250514"),
+        model=content_cfg.get("model", "claude-sonnet-4-6"),
         max_tokens=content_cfg.get("max_tokens", 2048),
         messages=[{"role": "user", "content": prompt}],
     )
@@ -604,7 +604,7 @@ Sprache: {content_cfg.get('language', 'de')}, {content_cfg.get('address_form', '
         prompt += f"\n\nRecherche-Kontext:\n{excerpt}"
 
     message = client.messages.create(
-        model=content_cfg.get("model", "claude-sonnet-4-20250514"),
+        model=content_cfg.get("model", "claude-sonnet-4-6"),
         max_tokens=1024,
         messages=[{"role": "user", "content": prompt}],
     )
@@ -773,7 +773,7 @@ Antworte NUR mit den CSS-Regeln (ohne <style> Tags). Wenn das Feedback keine CSS
         prompt += f"\n\nGelernte Design-Regeln:\n{learned_rules}"
 
     message = client.messages.create(
-        model=brand_config.content.get("model", "claude-sonnet-4-20250514"),
+        model=brand_config.content.get("model", "claude-sonnet-4-6"),
         max_tokens=512,
         messages=[{"role": "user", "content": prompt}],
     )
@@ -1018,7 +1018,7 @@ def save_design_learning(feedback: str, brand_id: str):
 
     # Claude formuliert das Feedback als knappe Regel
     message = client.messages.create(
-        model="claude-sonnet-4-20250514",
+        model="claude-sonnet-4-6",
         max_tokens=200,
         messages=[{"role": "user", "content": f"""Formuliere dieses Design-Feedback als EINE knappe,
 konkrete Design-Regel für Social-Media-Carousel-Slides.
@@ -1173,7 +1173,7 @@ Antworte NUR mit JSON:
 
     try:
         message = client.messages.create(
-            model="claude-sonnet-4-20250514",
+            model="claude-sonnet-4-6",
             max_tokens=2000,
             messages=[{"role": "user", "content": content_blocks}],
         )
@@ -1293,7 +1293,7 @@ Die folgenden Recherche-Ergebnisse sind die VERBINDLICHE Faktengrundlage fuer di
 {research_context[:2500]}"""
 
     message = client.messages.create(
-        model=content_cfg.get("model", "claude-sonnet-4-20250514"),
+        model=content_cfg.get("model", "claude-sonnet-4-6"),
         max_tokens=content_cfg.get("max_tokens", 2048),
         messages=[{"role": "user", "content": prompt}],
     )
@@ -1378,7 +1378,7 @@ Antworte NUR mit validem JSON:
         prompt += f"\n\nRecherche-Kontext:\n{research_context[:1500]}"
 
     message = client.messages.create(
-        model=content_cfg.get("model", "claude-sonnet-4-20250514"),
+        model=content_cfg.get("model", "claude-sonnet-4-6"),
         max_tokens=content_cfg.get("max_tokens", 2048),
         messages=[{"role": "user", "content": prompt}],
     )
@@ -1470,7 +1470,7 @@ Antworte NUR mit validem JSON:
         prompt += f"\n\nRecherche-Kontext:\n{research_context[:1500]}"
 
     message = client.messages.create(
-        model=content_cfg.get("model", "claude-sonnet-4-20250514"),
+        model=content_cfg.get("model", "claude-sonnet-4-6"),
         max_tokens=content_cfg.get("max_tokens", 2048),
         messages=[{"role": "user", "content": prompt}],
     )
@@ -1528,7 +1528,7 @@ def generate_carousel_content_dual(topic: str, brand_config=None,
 
     def _claude():
         message = client.messages.create(
-            model=content_cfg.get("model", "claude-sonnet-4-20250514"),
+            model=content_cfg.get("model", "claude-sonnet-4-6"),
             max_tokens=content_cfg.get("max_tokens", 2048),
             messages=[{"role": "user", "content": prompt}],
         )
@@ -1619,7 +1619,7 @@ Die folgenden Recherche-Ergebnisse sind die VERBINDLICHE Faktengrundlage fuer di
 
     def _claude():
         message = client.messages.create(
-            model=content_cfg.get("model", "claude-sonnet-4-20250514"),
+            model=content_cfg.get("model", "claude-sonnet-4-6"),
             max_tokens=content_cfg.get("max_tokens", 2048),
             messages=[{"role": "user", "content": prompt}],
         )
@@ -1695,7 +1695,7 @@ Antworte NUR mit validem JSON:
 
     def _claude():
         message = client.messages.create(
-            model=content_cfg.get("model", "claude-sonnet-4-20250514"),
+            model=content_cfg.get("model", "claude-sonnet-4-6"),
             max_tokens=content_cfg.get("max_tokens", 2048),
             messages=[{"role": "user", "content": prompt}],
         )

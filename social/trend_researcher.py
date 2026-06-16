@@ -200,7 +200,7 @@ Antworte NUR mit validem JSON:
 Maximal 10 Posts. Nur Posts mit echtem Versicherungsbezug."""
 
             message = _claude_call_with_retry(
-                model="claude-sonnet-4-20250514",
+                model="claude-sonnet-4-6",
                 max_tokens=4096,
                 messages=[{"role": "user", "content": prompt}],
                 tools=[{
@@ -291,7 +291,7 @@ Antworte NUR mit validem JSON:
 }"""
 
             message = _claude_call_with_retry(
-                model="claude-sonnet-4-20250514",
+                model="claude-sonnet-4-6",
                 max_tokens=4096,
                 messages=[{"role": "user", "content": prompt}],
                 tools=[{

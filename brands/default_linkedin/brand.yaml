@@ -51,7 +51,7 @@ content:
   address_form: "Du"
   brand_context: "Versicherungsmakler (Marke: CW) - Fullservice-Absicherungskonzepte für Geschäftsführer und Unternehmer"
   platform_hint: "LinkedIn"
-  model: "claude-sonnet-4-20250514"
+  model: "claude-sonnet-4-6"
   gemini_model: "gemini-2.5-flash"
   max_tokens: 2048
 

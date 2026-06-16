@@ -187,7 +187,7 @@ def _generate_article_text(idea: dict, research_data: dict) -> str:
     client = anthropic.Anthropic(api_key=config.ANTHROPIC_API_KEY)
     text = _generate_with_continuation(
         client,
-        model="claude-sonnet-4-20250514",
+        model="claude-sonnet-4-6",
         max_tokens=16000,
         prompt=prompt,
     ).strip()
@@ -677,7 +677,7 @@ def revise_trend_article(trend_date: str, idea_id: str, instructions: str) -> di
         client = anthropic.Anthropic(api_key=config.ANTHROPIC_API_KEY)
         revised_html = _generate_with_continuation(
             client,
-            model="claude-sonnet-4-20250514",
+            model="claude-sonnet-4-6",
             max_tokens=16000,
             prompt=prompt,
         ).strip()

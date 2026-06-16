@@ -116,7 +116,7 @@ def verify_article(article_html: str, api_key: str = None) -> tuple[str, dict]:
     for attempt in range(max_retries):
         try:
             with client.messages.stream(
-                model="claude-sonnet-4-20250514",
+                model="claude-sonnet-4-6",
                 max_tokens=16384,
                 tools=[{"type": "web_search_20250305", "name": "web_search"}],
                 messages=[{"role": "user", "content": prompt}],

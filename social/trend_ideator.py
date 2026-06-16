@@ -155,7 +155,7 @@ Antworte NUR mit validem JSON (kein Markdown, keine Erklaerung):
         for attempt in range(5):
             try:
                 message = client.messages.create(
-                    model="claude-sonnet-4-20250514",
+                    model="claude-sonnet-4-6",
                     max_tokens=8192,
                     messages=[{"role": "user", "content": prompt}],
                 )

@@ -52,7 +52,7 @@ content:
   address_form: "Du"
   brand_context: ""  # z.B. "Versicherungsmakler" — wird in Prompts verwendet
   platform_hint: "Instagram"
-  model: "claude-sonnet-4-20250514"
+  model: "claude-sonnet-4-6"
   gemini_model: "gemini-2.5-flash"
   max_tokens: 2048
 
