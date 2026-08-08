@@ -377,5 +377,30 @@ class TestErzeuge(MarkenFall):
         self.assertNotIn("­", ergebnis.text)
 
 
+class TestYoastAnbindung(MarkenFall):
+    """Die Bruecke zu lib/yoast_seo — Google-Titel und Social-Titel."""
+
+    def yoast(self):
+        from lib.yoast_seo import YoastSEO
+        return YoastSEO(wp_client=None)
+
+    def test_google_titel_ohne_marke(self):
+        titel = self.yoast()._build_seo_title("Hausratversicherung Berlin", "page")
+        self.assertNotIn("|", titel)
+        self.assertLessEqual(len(titel), st.max_laenge())
+
+    def test_fertiger_titel_wird_uebernommen(self):
+        meta = self.yoast().generate_meta("Hausratversicherung Berlin",
+                                          description="Kurztext",
+                                          seo_title="Hausrat Berlin: Schutz bei Einbruch")
+        self.assertEqual(meta["_yoast_wpseo_title"], "Hausrat Berlin: Schutz bei Einbruch")
+
+    def test_social_titel_ohne_markenname_hat_keinen_trennstrich(self):
+        """Frisch ausgeliefert ist brand.name leer — kein nacktes „| " am Ende."""
+        with mock.patch("lib.yoast_seo.SITE_NAME", ""):
+            titel = self.yoast()._build_social_title("Hausratversicherung Berlin")
+        self.assertEqual(titel, "Hausratversicherung Berlin")
+
+
 if __name__ == "__main__":
     unittest.main()

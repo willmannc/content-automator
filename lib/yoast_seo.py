@@ -108,14 +108,19 @@ class YoastSEO:
         """Titel fuer OG/Twitter: Seitentitel mit Marke.
 
         Social-Vorschauen ranken nicht — dort zaehlen Wiedererkennung und der
-        Ort. Gekuerzt wird an der Wortgrenze, nie mitten im Wort.
+        Ort. Gekuerzt wird an der Wortgrenze, nie mitten im Wort. Ist in der
+        Markenkonfiguration kein Name hinterlegt, entfaellt auch der Trennstrich
+        (sonst endet der Titel auf einem nackten „| ").
         """
         from lib.seo_titel import auf_wortgrenze
 
-        full_title = f"{title} | {SITE_NAME}"
+        marke = (SITE_NAME or "").strip()
+        if not marke:
+            return auf_wortgrenze(title, max_len)
+        full_title = f"{title} | {marke}"
         if len(full_title) > max_len:
-            title = auf_wortgrenze(title, max_len - len(f" | {SITE_NAME}"))
-            full_title = f"{title} | {SITE_NAME}"
+            title = auf_wortgrenze(title, max_len - len(f" | {marke}"))
+            full_title = f"{title} | {marke}"
         return full_title
 
     def _build_meta_description(self, title, description=''):
