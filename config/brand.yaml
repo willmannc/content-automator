@@ -35,6 +35,47 @@ seo:
   meta_template: "{title} - Dein {company_title} in {city}."
   regional_keywords_to_remove: []  # z.B. [berlin, potsdam, brandenburg]
 
+  # ── Titel-Systematik (lib/seo_titel.py) ─────────────────────────
+  # Das Modell formuliert, eine Pruefung entscheidet. Alles Kundenspezifische
+  # steht hier — im Code gibt es keine Stadt und keinen Firmennamen.
+  # Alle Felder sind optional; leer heisst "sinnvolle Ableitung".
+
+  max_titel_laenge: 60        # Snippet-Grenze in Zeichen
+
+  # Ortsnamen der Ortsregel: EINE Seite je Ortskeyword. Die Leistungsseite
+  # rankt lokal, Unterseiten und Beitraege bundesweit auf die Sachfrage.
+  # Leer -> city + regional_cities.
+  orte: []                    # z.B. [Berlin, Potsdam, Brandenburg an der Havel]
+
+  # Zaehlen beim Nutzen-Test nicht mit: ein Titel aus Keyword, Ort und Marke
+  # hat keinen Klickanreiz. Leer -> aus name, person_name, company_title.
+  markenwoerter: []           # z.B. [mustermann, makler, versicherungsmakler]
+
+  # Wortenden zusammengesetzter Fachbegriffe. Damit gilt
+  # "Hausratversicherung" auch als genannt, wenn im Titel "Hausrat" steht.
+  begriff_endungen: []        # z.B. [versicherung] — Handwerk: [service, montage]
+
+  # Gelaeufige Kurzformen, die als vollwertige Nennung zaehlen.
+  abkuerzungen: {}            # z.B. {Berufsunfaehigkeitsversicherung: [BU]}
+
+  # Vorsilben ohne Keyword-Wert: "Teilnahme an einer Hundeschule" -> "Hundeschule".
+  fuellwoerter: []            # z.B. [teilnahme, mitversicherung, einschluss]
+
+  # Woran eine inhaltliche Seite erkennbar ist. Leer = jede Seite gilt als
+  # Kandidat; eine Liste ist das Sicherheitsnetz gegen Seiten ohne Thema.
+  leistungswoerter: []        # z.B. [versicherung, vorsorge, schutz, haftpflicht]
+
+  # Halbsaetze fuer den regelbasierten Rueckfall (wenn das Modell die Vorgaben
+  # zweimal verfehlt) — von lang nach kurz, der erste passende gewinnt.
+  # Leer -> branchenneutrale Standardsaetze.
+  nutzen_sparte: []           # z.B. ["Was Dein Schutz leisten muss", "Schutz mit Plan"]
+  nutzen_seitentyp: []        # z.B. ["Darauf kommt es wirklich an"]
+  nutzen_artikel: []          # z.B. ["Das solltest Du wissen", "Kurz erklärt"]
+
+  # Zusaetzliche Seiten, die nicht ranken sollen. Formulare, Rechner, Danke-
+  # und Rechtsseiten sind bereits als Standard hinterlegt.
+  funktionsseiten: []         # z.B. [juradirekt, kundenportal]
+
 # ── Call-to-Action Texte ──────────────────────────────────────────
 cta:
   primary_label: "Jetzt Termin vereinbaren"

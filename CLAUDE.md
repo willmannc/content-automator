@@ -50,6 +50,7 @@ Das Repo hat zwei Haupt-Packages:
 | `alb_templates.py` | Enfold Advanced Layout Builder Templates |
 | `enfold_builder.py` | ALB-Builder-Logik |
 | `yoast_seo.py` | Yoast SEO Meta-Felder |
+| `seo_titel.py` | Titel-Systematik: Modell formuliert, Pruefung entscheidet |
 | `image_generator.py` | Gemini Bildgenerierung |
 | `fact_checker.py` | Claude Fact-Check mit Web-Search |
 
@@ -58,6 +59,30 @@ Das Repo hat zwei Haupt-Packages:
 Alle Einstellungen in `.env` (siehe `.env.example`).
 Website-Brand in `config/brand.yaml`.
 Social-Brand in `brands/*/brand.yaml`.
+
+## SEO-Titel
+
+Alle Erzeugungswege (Leistungsseite, Unterseite, Beitrag, Portfolio-Eintrag)
+beziehen den Yoast-Titel aus `lib/seo_titel.py` — nirgends sonst wird ein Titel
+formuliert. Das Sprachmodell schlaegt vor, eine deterministische Pruefung
+entscheidet; scheitert es zweimal, greift ein regelbasierter Rueckfall.
+
+Vier Profile, ein Unterschied — wo das Ortskeyword hingehoert (**eine Seite je
+Ortskeyword**, sonst konkurrieren die eigenen Seiten):
+
+| Profil | Aufbau | Ort |
+|--------|--------|-----|
+| `sparte` | Thema + Ort + Nutzen | Pflicht |
+| `seitentyp` | Thema + Zielgruppe | verboten |
+| `artikel` | Thema + Nutzen | nur wenn der Seitentitel ihn selbst nennt |
+| `portfolio` | Merkmal + Oberthema | verboten |
+
+Alles Mandantenspezifische steht in `config/brand.yaml` unter `seo:` (Ortsliste,
+Markenwoerter, Fachbegriff-Endungen, Abkuerzungen, Rueckfall-Saetze) — im Code
+gibt es keine Stadt und keinen Firmennamen. Der Markenzusatz entfaellt im
+Google-Titel; OG/Twitter behalten ihn (`MAX_SOCIAL_TITEL`).
+
+**Tests:** `python3 -m unittest discover -s tests`
 
 ## Besonderheiten
 - Enfold-ALB-spezifisch (kein generischer Page Builder)

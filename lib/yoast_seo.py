@@ -4,32 +4,10 @@ import json
 from .constants import SITE_NAME, SITE_URL
 from . import brand
 
-
-def build_seo_title_cascade(title, variants=None, max_len=55):
-    """Baut einen SEO-Titel mit Laengen-Kaskade.
-
-    Probiert die Varianten der Reihe nach durch und nimmt die erste,
-    die in max_len passt. Fallback: title allein.
-
-    Args:
-        title: Der Haupt-Titel (z.B. Spartenname oder Artikeltitel)
-        variants: Liste von Format-Strings mit {title} Platzhalter.
-                  Default: Standard-Branding-Varianten.
-        max_len: Maximale Zeichenlaenge (default 55)
-
-    Returns:
-        str: SEO-Titel der in max_len passt
-    """
-    if variants is None:
-        variants = [
-            f"{title} | {brand.get('seo.title_suffix', SITE_NAME)}",
-            f"{title} | {brand.get('company_title', 'Versicherungsmakler')} {brand.city()}",
-            title,
-        ]
-    for variant in variants:
-        if len(variant) <= max_len:
-            return variant
-    return title[:max_len]
+# OG/Twitter blenden deutlich mehr Zeichen ein als das Google-Snippet. Die
+# Snippet-Grenze selbst liegt in lib.seo_titel (seo.max_titel_laenge) und gilt
+# fuer alle erzeugten Titel gleichermassen.
+MAX_SOCIAL_TITEL = 88
 
 
 class YoastSEO:
@@ -40,7 +18,7 @@ class YoastSEO:
 
     def generate_meta(self, title, description='', focus_keyword='',
                       slug='', image_url='', content_type='page',
-                      keyphrase_synonyms=None):
+                      keyphrase_synonyms=None, seo_title=''):
         """Generiert ein vollstaendiges Yoast SEO Meta-Dict.
 
         Args:
@@ -50,11 +28,17 @@ class YoastSEO:
             slug: URL-Slug
             image_url: URL des Featured Images (fuer OG/Twitter)
             content_type: 'page', 'post' oder 'portfolio'
+            seo_title: fertig formulierter Titel aus `lib.seo_titel`; leer ->
+                regelbasierte Notform derselben Systematik.
 
         Returns:
             dict: Yoast Meta-Felder
         """
-        seo_title = self._build_seo_title(title)
+        seo_title = seo_title or self._build_seo_title(title, content_type)
+        # OG/Twitter blenden deutlich mehr Zeichen ein als das Google-Snippet und
+        # dienen dem Teilen, nicht dem Ranking: dort bleibt der Seitentitel mit
+        # Marke stehen.
+        social_title = self._build_social_title(title)
         meta_desc = self._build_meta_description(title, description)
         keyword = focus_keyword or self._derive_focus_keyword(title)
         canonical = self._build_canonical(slug)
@@ -66,11 +50,11 @@ class YoastSEO:
             '_yoast_wpseo_focuskw': keyword,
 
             # Open Graph (Facebook, LinkedIn, etc.)
-            '_yoast_wpseo_opengraph-title': seo_title,
+            '_yoast_wpseo_opengraph-title': social_title,
             '_yoast_wpseo_opengraph-description': meta_desc,
 
             # Twitter Card
-            '_yoast_wpseo_twitter-title': seo_title,
+            '_yoast_wpseo_twitter-title': social_title,
             '_yoast_wpseo_twitter-description': meta_desc,
         }
 
@@ -100,17 +84,37 @@ class YoastSEO:
             print(f"  -> Focus KW: {meta_dict.get('_yoast_wpseo_focuskw', '')}")
         return result
 
-    def _build_seo_title(self, title):
-        """Baut den SEO-Titel.
+    def _build_seo_title(self, title, content_type='page'):
+        """Regelbasierte Notform der Titel-Systematik (lib/seo_titel.py).
 
-        Format: Seitentitel | Brand-Name (aus config/brand.yaml)
-        Max. 60 Zeichen empfohlen.
+        Der frueher angehaengte Markenzusatz („{Titel} | {Firmenname}")
+        verbrauchte zwei Drittel des Snippets, ohne ein Keyword zu tragen — im
+        Google-Titel entfaellt er deshalb. Wer einen formulierten Titel will,
+        laesst ihn von `lib.seo_titel.erzeuge` bauen und uebergibt ihn als
+        `seo_title`; hier entsteht die Fassung ohne Sprachmodell.
         """
+        from lib.seo_titel import (PROFIL_PORTFOLIO, auf_wortgrenze, fallback,
+                                   klassifiziere, max_laenge)
+
+        art = content_type if content_type in ("page", "post", "portfolio") else "page"
+        profil, thema, zusatz = klassifiziere(art, title)
+        # Ohne Profil (Funktionsseite) oder ohne bekanntes Oberthema (Portfolio-
+        # Eintrag ohne Kontext) bleibt der Seitentitel die ehrlichste Fassung.
+        if not profil or (profil == PROFIL_PORTFOLIO and not thema):
+            return auf_wortgrenze(title, max_laenge())
+        return fallback(thema or title, profil, zusatz=zusatz, seitentitel=title)
+
+    def _build_social_title(self, title, max_len=MAX_SOCIAL_TITEL):
+        """Titel fuer OG/Twitter: Seitentitel mit Marke.
+
+        Social-Vorschauen ranken nicht — dort zaehlen Wiedererkennung und der
+        Ort. Gekuerzt wird an der Wortgrenze, nie mitten im Wort.
+        """
+        from lib.seo_titel import auf_wortgrenze
+
         full_title = f"{title} | {SITE_NAME}"
-        if len(full_title) > 65:
-            # Kuerze den Seitentitel, behalte den Brand
-            max_title_len = 65 - len(f" | {SITE_NAME}")
-            title = title[:max_title_len].rstrip()
+        if len(full_title) > max_len:
+            title = auf_wortgrenze(title, max_len - len(f" | {SITE_NAME}"))
             full_title = f"{title} | {SITE_NAME}"
         return full_title
 

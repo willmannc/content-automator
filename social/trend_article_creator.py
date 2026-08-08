@@ -31,7 +31,7 @@ def _init_website_clients():
     pass  # lib/ ist direkt importierbar
 
     from lib.wp_client import WPClient
-    from lib.yoast_seo import YoastSEO, build_seo_title_cascade
+    from lib.yoast_seo import YoastSEO
     from lib.alb_templates import ALBTemplates
     from lib.media_uploader import MediaUploader
     from lib.content_writer import ContentWriter
@@ -52,7 +52,6 @@ def _init_website_clients():
         "uploader": MediaUploader(wp),
         "writer": ContentWriter(config_path),
         "img_gen": ImageGenerator(config_path),
-        "build_seo_title": build_seo_title_cascade,
         "suggest_category": suggest_category,
         "generate_tags": generate_tags,
         "generate_cta_label": generate_cta_label,
@@ -520,7 +519,12 @@ def publish_trend_articles_for_date(trend_date: str):
             # 5. Yoast SEO
             print("  [5/6] SEO-Meta setzen...")
             seo = clients["seo"]
-            seo_title = clients["build_seo_title"](thema)
+            # Titel ueber die Systematik (lib/seo_titel): das Modell formuliert,
+            # eine deterministische Pruefung entscheidet. Vorher stand hier der
+            # gekuerzte Beitragstitel mit Markenzusatz.
+            from lib.seo_titel import PROFIL_ARTIKEL, erzeuge as erzeuge_seo_titel
+            seo_title = erzeuge_seo_titel(writer, thema, PROFIL_ARTIKEL,
+                                          kontext=article_html, seitentitel=thema).text
             seo_meta_data = writer.generate_seo_meta(thema, article_html, "post")
 
             seo_meta = seo.generate_meta(
@@ -530,8 +534,8 @@ def publish_trend_articles_for_date(trend_date: str):
                 slug=art_slug,
                 image_url=image_url,
                 content_type="post",
+                seo_title=seo_title,
             )
-            seo_meta["_yoast_wpseo_title"] = seo_title
             seo.apply_meta(post_id, "post", seo_meta)
 
             print(f"    -> Post erstellt: {post_link} (ID {post_id})")

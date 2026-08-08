@@ -9,6 +9,7 @@ Stellt Funktionen bereit fuer:
   - Draft-Tracking (website_drafts.yaml)
 """
 
+import logging
 import os
 import sys
 from datetime import datetime
@@ -17,6 +18,8 @@ from pathlib import Path
 import yaml
 
 import config
+
+logger = logging.getLogger(__name__)
 
 # ── Website-Repo einbinden ────────────────────────────────────────────────
 
@@ -42,7 +45,7 @@ def init_wp_clients() -> dict:
         )
 
     from lib.wp_client import WPClient
-    from lib.yoast_seo import YoastSEO, build_seo_title_cascade
+    from lib.yoast_seo import YoastSEO
     from lib.alb_templates import ALBTemplates
     from lib.media_uploader import MediaUploader
     from lib.content_writer import ContentWriter
@@ -65,7 +68,6 @@ def init_wp_clients() -> dict:
         "writer": ContentWriter(config_path),
         "img_gen": ImageGenerator(config_path),
         "enfold": EnfoldBuilder,
-        "build_seo_title": build_seo_title_cascade,
         "suggest_category": suggest_category,
         "generate_tags": generate_tags,
         "generate_cta_label": generate_cta_label,
@@ -287,18 +289,47 @@ NUR das JSON-Array, keine Erklaerung."""
 # ── SEO-Generierung ──────────────────────────────────────────────────────
 
 
-def generate_seo(title: str, content_html: str, content_type: str) -> dict:
+def generate_seo(title: str, content_html: str, content_type: str,
+                 sparte: str = "") -> dict:
     """Generiert SEO-Meta-Daten.
+
+    Der Titel kommt aus der Systematik (lib/seo_titel): das Modell formuliert,
+    eine deterministische Pruefung entscheidet. Vorher war es der auf 55 Zeichen
+    gekuerzte Seitentitel mit Markenzusatz.
+
+    Args:
+        sparte: Oberthema eines Portfolio-Eintrags. Fehlt es, haelt die
+            Systematik den Fachbegriff fuer sein eigenes Thema und der
+            Notfall-Titel doppelt ihn ("Vorsorge: Das leistet die Vorsorge").
 
     Returns:
         {seo_title, meta_description, focus_keyword}
     """
     clients = init_wp_clients()
     writer = clients["writer"]
-    build_seo_title = clients["build_seo_title"]
 
     seo_data = writer.generate_seo_meta(title, content_html, content_type)
-    seo_title = build_seo_title(title)
+
+    from lib.seo_titel import (PROFIL_ARTIKEL, PROFIL_PORTFOLIO,
+                               erzeuge as titel_erzeugen, klassifiziere)
+
+    if content_type == "portfolio":
+        if not sparte:
+            logger.warning("SEO-Titel fuer Portfolio '%s' ohne Sparte — die "
+                           "Systematik kann den fachlichen Bezug nicht setzen", title)
+        profil, thema, zusatz = PROFIL_PORTFOLIO, sparte or title, title
+    else:
+        profil, thema, zusatz = klassifiziere(content_type, title)
+        # Traegt der Titel kein erkennbares Profil (Formular-, Danke-Seite),
+        # bleibt die Themenfassung ohne Ortsanspruch die sichere Wahl.
+        profil, thema = profil or PROFIL_ARTIKEL, thema or title
+
+    ergebnis = titel_erzeugen(writer, thema, profil, kontext=content_html,
+                              zusatz=zusatz, seitentitel=title)
+    if ergebnis.warnungen:
+        logger.warning("SEO-Titel fuer '%s' bleibt unsauber: %s",
+                       title, "; ".join(ergebnis.warnungen))
+    seo_title = ergebnis.text
 
     return {
         "seo_title": seo_title,
@@ -390,9 +421,8 @@ def create_page_draft(data: dict) -> dict:
         slug=slug,
         image_url=image_url,
         content_type="page",
+        seo_title=data.get("seo_title", ""),
     )
-    if data.get("seo_title"):
-        meta["_yoast_wpseo_title"] = data["seo_title"]
     seo.apply_meta(page_id, "page", meta)
 
     draft_info = {
@@ -495,9 +525,8 @@ def create_portfolio_draft(data: dict) -> dict:
         slug=f"info/{slug}",
         image_url=image_url,
         content_type="portfolio",
+        seo_title=data.get("seo_title", ""),
     )
-    if data.get("seo_title"):
-        meta["_yoast_wpseo_title"] = data["seo_title"]
     seo.apply_meta(post_id, "portfolio", meta)
 
     draft_info = {
@@ -579,9 +608,8 @@ def create_post_draft(data: dict) -> dict:
         slug=slug,
         image_url=image_url,
         content_type="post",
+        seo_title=data.get("seo_title", ""),
     )
-    if data.get("seo_title"):
-        seo_meta["_yoast_wpseo_title"] = data["seo_title"]
     seo.apply_meta(post_id, "post", seo_meta)
 
     draft_info = {
@@ -628,7 +656,8 @@ def create_full_portfolio_entry(data: dict) -> dict:
         img_result = {"media_id": 0, "image_url": "", "alt_text": ""}
 
     # 3. SEO generieren
-    seo_result = generate_seo(title, content_html, "portfolio")
+    seo_result = generate_seo(title, content_html, "portfolio",
+                              sparte=data.get("sparte", ""))
 
     # 4. Portfolio-Draft erstellen
     data["content_html"] = content_html

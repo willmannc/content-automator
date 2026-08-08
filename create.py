@@ -23,9 +23,12 @@ sys.path.insert(0, os.path.dirname(__file__))
 
 from slugify import slugify
 
+from lib import brand
 from lib.constants import CONFIG_PATH, ASSETS_DIR, OUTPUT_DIR
 from lib.wp_client import WPClient
-from lib.yoast_seo import YoastSEO, build_seo_title_cascade
+from lib.yoast_seo import YoastSEO
+from lib.seo_titel import (PROFIL_ARTIKEL, PROFIL_PORTFOLIO, PROFIL_SPARTE,
+                           erzeuge as erzeuge_seo_titel)
 from lib.alb_templates import ALBTemplates
 from lib.media_uploader import MediaUploader
 from lib.content_writer import ContentWriter, GEMINI_AVAILABLE, sanitize_legal, strip_code_fences
@@ -75,6 +78,9 @@ def workflow_spartenseite(wp, seo, alb, writer, uploader, img_gen):
     if not sparte:
         error("Spartenname ist erforderlich!")
         return
+    # Seitentitel der Leistungsseite: Thema plus Ort aus der Markenkonfiguration.
+    # Der Ort stand hier frueher fest im Code — im White-Label-Repo ist das falsch.
+    sparte_ort = f"{sparte} {brand.city()}".strip()
 
     default_slug = slugify(f"{sparte} mannheim", lowercase=True)
 
@@ -158,7 +164,7 @@ def workflow_spartenseite(wp, seo, alb, writer, uploader, img_gen):
             pdf_text = read_all_pdfs(sparte_pdfs)
             info(f"  {len(pdf_text)} Zeichen aus PDFs extrahiert")
             info("Schreibe Text in Website-Tonalitaet um...")
-            page_content = writer.rewrite_from_pdf(pdf_text, f"{sparte} Mannheim", 'page')
+            page_content = writer.rewrite_from_pdf(pdf_text, sparte_ort, 'page')
         else:
             if sparte_dir:
                 warn(f"Ordner {sparte_dir} existiert, aber keine PDFs darin.")
@@ -169,7 +175,7 @@ def workflow_spartenseite(wp, seo, alb, writer, uploader, img_gen):
                 ('stichpunkte', 'Thema + Stichpunkte (Text wird generiert)'),
                 ('text', 'Fertiger HTML-Text'),
             ])
-            page_content = get_content(content_source, f"{sparte} Mannheim", writer, 'page')
+            page_content = get_content(content_source, sparte_ort, writer, 'page')
 
         if not page_content:
             error("Kein Seitentext vorhanden!")
@@ -356,20 +362,20 @@ Gib den Text mit den eingefuegten Links als HTML zurueck. Aendere sonst NICHTS a
             page_image_path = sparte_images[0]
             if not unattended and not ask_yes_no("Dieses Bild verwenden?", default=True):
                 page_image_path = get_image(
-                    f"{sparte} Mannheim", einleitung_html + haupttext_html,
+                    sparte_ort, einleitung_html + haupttext_html,
                     writer, img_gen, sparte_slug, style='photo'
                 )
         elif unattended:
             info("Generiere Hauptbild automatisch...")
-            suggested = build_image_prompt(f"{sparte} Mannheim", style='photo')
+            suggested = build_image_prompt(sparte_ort, style='photo')
             out_dir = os.path.join(OUTPUT_DIR, sparte_slug)
             os.makedirs(out_dir, exist_ok=True)
             page_image_path, _ = img_gen.generate_image(
-                title=f"{sparte} Mannheim", custom_prompt=suggested, output_dir=out_dir
+                title=sparte_ort, custom_prompt=suggested, output_dir=out_dir
             )
         else:
             page_image_path = get_image(
-                f"{sparte} Mannheim", einleitung_html + haupttext_html,
+                sparte_ort, einleitung_html + haupttext_html,
                 writer, img_gen, sparte_slug, style='photo'
             )
 
@@ -421,24 +427,22 @@ Gib den Text mit den eingefuegten Links als HTML zurueck. Aendere sonst NICHTS a
     if state['completed_step'] < 7:
         info("\nSchritt 7/14: SEO-Daten")
 
-        # SEO-Titel: max 55 Zeichen
-        seo_title = build_seo_title_cascade(f"{sparte} Mannheim", [
-            f"{sparte} Mannheim | Christian Willmann Versicherungsmakler",
-            f"{sparte} | Christian Willmann Versicherungsmakler",
-            f"{sparte} | Versicherungsmakler Mannheim",
-            f"{sparte} Mannheim",
-        ])
+        # SEO-Titel: Thema + Ort + Nutzen, hoechstens seo.max_titel_laenge Zeichen.
+        # Der Ort gehoert hierher — und nur hierher (eine Seite je Ortskeyword).
+        seo_title = erzeuge_seo_titel(
+            writer, sparte_ort, PROFIL_SPARTE, ort=brand.city(),
+            kontext=einleitung_html + haupttext_html).text
 
         # Focus Keyword = Spartenname
         focus_keyword = sparte.lower()
 
         # Meta-Description per AI
-        seo_data = writer.generate_seo_meta(f"{sparte} Mannheim", einleitung_html + haupttext_html, 'page')
+        seo_data = writer.generate_seo_meta(sparte_ort, einleitung_html + haupttext_html, 'page')
         seo_data['seo_title'] = seo_title
         seo_data['focus_keyword'] = focus_keyword
 
         # Keyphrase-Synonym
-        seo_data['keyphrase_synonym'] = f"{sparte} Mannheim"
+        seo_data['keyphrase_synonym'] = sparte_ort
 
         # Textauszug per AI generieren (2-3 Saetze)
         info("  Generiere Textauszug...")
@@ -448,7 +452,7 @@ Gib den Text mit den eingefuegten Links als HTML zurueck. Aendere sonst NICHTS a
             f"Er soll zum Weiterlesen animieren.\n"
             f"WICHTIG: Verwende die Du-Ansprache (nicht 'Sie'). Locker und persoenlich.\n"
             f"VERBOTEN: Niemals 'unabhaengig' oder 'unabhaengiger Versicherungsmakler' verwenden!\n\n"
-            f"TITEL: {sparte} Mannheim\n"
+            f"TITEL: {sparte_ort}\n"
             f"TEXT (Anfang):\n{einleitung_html[:1000]}\n\n"
             f"Antworte NUR mit dem Textauszug (reiner Text, kein HTML)."
         )
@@ -509,6 +513,7 @@ def _publish_spartenseite_with_checkpoint(state, wp, seo, alb, uploader):
     header("Erstelle Inhalte...")
 
     sparte = state['sparte']
+    sparte_ort = f"{sparte} {brand.city()}".strip()
     sparte_slug = state['sparte_slug']
     termin_url = state['termin_url']
     rechner_page_id = state.get('rechner_page_id')
@@ -528,7 +533,7 @@ def _publish_spartenseite_with_checkpoint(state, wp, seo, alb, uploader):
         bild_url = ''
         bild_attachment_id = ''
         if page_image_path:
-            media = uploader.upload_and_set_featured(page_image_path, f"{sparte} Mannheim")
+            media = uploader.upload_and_set_featured(page_image_path, sparte_ort)
             if media:
                 bild_attachment_id = str(media['id'])
                 bild_url = media.get('source_url', '')
@@ -615,13 +620,10 @@ def _publish_spartenseite_with_checkpoint(state, wp, seo, alb, uploader):
                 portfolio_created.append(result)
                 success(f"  Portfolio: {p_title} (ID {result['id']})")
 
-                # Yoast SEO
-                p_seo_title = build_seo_title_cascade(p_title, [
-                    f"{p_title} | {sparte} | Christian Willmann Versicherungsmakler",
-                    f"{p_title} | Christian Willmann Versicherungsmakler",
-                    f"{p_title} | Versicherungsmakler Mannheim",
-                    p_title,
-                ])
+                # Yoast SEO — Titel-Systematik statt Marken-Suffix
+                p_seo_title = erzeuge_seo_titel(
+                    writer, sparte, PROFIL_PORTFOLIO, zusatz=p_title,
+                    kontext=p_content_html).text
 
                 # Meta-Description per AI generieren
                 p_plain_text = strip_html_tags(p_content_html)
@@ -734,7 +736,7 @@ def _publish_spartenseite_with_checkpoint(state, wp, seo, alb, uploader):
         )
 
         page_result = wp.create_page(
-            title=f"{sparte} Mannheim",
+            title=sparte_ort,
             content=page_shortcode,
             slug=sparte_slug,
             status=status,
@@ -746,9 +748,9 @@ def _publish_spartenseite_with_checkpoint(state, wp, seo, alb, uploader):
             spartenseite_id = page_result['id']
 
             # Yoast SEO mit Keyphrase-Synonym
-            keyphrase_syn = seo_data.get('keyphrase_synonym', f"{sparte} Mannheim")
+            keyphrase_syn = seo_data.get('keyphrase_synonym', sparte_ort)
             meta = seo.generate_meta(
-                title=f"{sparte} Mannheim",
+                title=sparte_ort,
                 description=seo_data.get('meta_description', ''),
                 focus_keyword=seo_data.get('focus_keyword', ''),
                 slug=sparte_slug,
@@ -1591,7 +1593,8 @@ def workflow_newsletter(wp, seo, alb, writer, uploader, img_gen, gdrive=None):
 
         # 12. SEO-Daten generieren
         info("12. SEO-Daten generieren...")
-        seo_title = build_seo_title_cascade(art_title)
+        seo_title = erzeuge_seo_titel(writer, art_title, PROFIL_ARTIKEL,
+                                      kontext=rewritten, seitentitel=art_title).text
 
         seo_data = writer.generate_seo_meta(art_title, rewritten, 'post')
         seo_data['seo_title'] = seo_title
