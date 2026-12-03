@@ -3,7 +3,7 @@
 import os
 
 try:
-    from PyPDF2 import PdfReader
+    from pypdf import PdfReader
     PDF_AVAILABLE = True
 except ImportError:
     PDF_AVAILABLE = False
@@ -15,7 +15,7 @@ class PDFReader:
     def __init__(self):
         if not PDF_AVAILABLE:
             raise ImportError(
-                "PyPDF2 muss installiert sein: pip install PyPDF2"
+                "pypdf muss installiert sein: pip install pypdf"
             )
 
     def read_pdf(self, file_path):
