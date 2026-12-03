@@ -130,13 +130,13 @@ class AssetReader:
         return "\n".join(paragraphs)
 
     def _read_pdf(self, path: str) -> str:
-        """Liest eine PDF-Datei via PyPDF2."""
+        """Liest eine PDF-Datei via pypdf (Nachfolger von PyPDF2)."""
         try:
-            from PyPDF2 import PdfReader
+            from pypdf import PdfReader
         except ImportError:
             raise ImportError(
-                "PyPDF2 nicht installiert. "
-                "Bitte: pip install PyPDF2"
+                "pypdf nicht installiert. "
+                "Bitte: pip install pypdf"
             )
 
         reader = PdfReader(path)

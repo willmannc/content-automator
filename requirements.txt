@@ -24,7 +24,9 @@ praw>=7.7.0
 # Website-Content
 beautifulsoup4>=4.12.0
 python-docx>=1.1.0
-PyPDF2>=3.0.0
+# pypdf statt PyPDF2 (03.12.2026): PyPDF2 wird nicht mehr gepflegt, offene Meldung
+# (Endlosschleife beim Textauslesen eines präparierten PDF); gleiche PdfReader-Schnittstelle.
+pypdf>=7.2.0
 pdfplumber>=0.10.0
 Pillow>=10.0.0
 

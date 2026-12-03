@@ -126,17 +126,17 @@ def _read_pdf(path: str) -> tuple[str, int]:
     try:
         from lib.helpers import read_all_pdfs
         text = read_all_pdfs([path])
-        # Seitenanzahl ueber PyPDF2
+        # Seitenanzahl über pypdf
         try:
-            from PyPDF2 import PdfReader
+            from pypdf import PdfReader
             reader = PdfReader(path)
             page_count = len(reader.pages)
         except Exception:
             page_count = text.count("\f") + 1
         return text, page_count
     except ImportError:
-        # Fallback: PyPDF2 direkt
-        from PyPDF2 import PdfReader
+        # Fallback: pypdf direkt
+        from pypdf import PdfReader
         reader = PdfReader(path)
         pages = []
         for page in reader.pages:
